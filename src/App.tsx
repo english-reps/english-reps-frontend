@@ -7,6 +7,7 @@ import { PracticePage } from "./pages/PracticePage";
 import { ListeningPage } from "./pages/ListeningPage";
 import { ReadingPage } from "./pages/ReadingPage";
 import { MockExamPage } from "./pages/MockExamPage";
+import { StudyPlanPage } from "./pages/StudyPlanPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { ErrorNotice, Loading } from "./components/Common";
@@ -191,6 +192,7 @@ function Layout() {
               ["/listening", "聽力練習"],
               ["/reading", "閱讀練習"],
               ["/mock-exam", "模擬測驗"],
+              ["/study-plan", "讀書計畫"],
               ["/library", "單字庫"],
               ["/progress", "我的進度"],
             ].map(([path, label]) => (
@@ -259,9 +261,11 @@ export function App() {
                           ? "/reading"
                           : window.location.hash === "#mock-exam"
                             ? "/mock-exam"
-                            : window.location.hash === "#library"
-                              ? "/library"
-                              : "/practice"
+                            : window.location.hash === "#study-plan"
+                              ? "/study-plan"
+                              : window.location.hash === "#library"
+                                ? "/library"
+                                : "/practice"
                     }
                     replace
                   />
@@ -272,6 +276,7 @@ export function App() {
               <Route path="reading" element={<ReadingPage />} />
               <Route path="mock-exam" element={<MockExamPage />} />
               <Route path="mock-exam/:examId" element={<MockExamPage />} />
+              <Route path="study-plan" element={<StudyPlanPage />} />
               <Route path="library" element={<LibraryPage />} />
               <Route path="progress" element={<ProgressPage />} />
               <Route path="login" element={<AuthPage mode="login" />} />

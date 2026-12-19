@@ -607,3 +607,139 @@ export function gradeLocalMockExam(
     updated_at: now,
   };
 }
+
+export type StudyPlanWeakArea =
+  | "vocabulary"
+  | "part1"
+  | "part2"
+  | "part3"
+  | "part4"
+  | "part5"
+  | "part6"
+  | "part7"
+  | "time_management";
+
+export const STUDY_PLAN_WEAK_AREAS: {
+  code: StudyPlanWeakArea;
+  label: string;
+}[] = [
+  { code: "vocabulary", label: "核心單字" },
+  { code: "part1", label: "聽力 Part 1" },
+  { code: "part2", label: "聽力 Part 2" },
+  { code: "part3", label: "聽力 Part 3" },
+  { code: "part4", label: "聽力 Part 4" },
+  { code: "part5", label: "閱讀 Part 5" },
+  { code: "part6", label: "閱讀 Part 6" },
+  { code: "part7", label: "閱讀 Part 7" },
+  { code: "time_management", label: "時間分配" },
+];
+
+export type StudyTaskCategory =
+  | "vocabulary"
+  | "listening"
+  | "reading"
+  | "mock_exam"
+  | "review";
+
+export interface StudyPlanDailyItem {
+  activity: string;
+  minutes: number;
+  tip: string;
+}
+
+export interface StudyPlanPhase {
+  phase_number: number;
+  title: string;
+  week_range: string;
+  goal_score: string;
+  focus: string;
+}
+
+export interface StudyPlanTask {
+  id: string;
+  title: string;
+  description: string;
+  category: StudyTaskCategory;
+  target_part: number | null;
+  estimated_minutes: number;
+}
+
+export interface StudyPlanWeekBlock {
+  block_index: number;
+  label: string;
+  theme: string;
+  milestone: string;
+  tasks: StudyPlanTask[];
+}
+
+export interface StudyPlanData {
+  overview: string;
+  target_listening_score: number;
+  target_reading_score: number;
+  daily_routine: StudyPlanDailyItem[];
+  phases: StudyPlanPhase[];
+  weeks: StudyPlanWeekBlock[];
+  exam_tips: string[];
+}
+
+export interface StudyPlan {
+  id: string;
+  current_score: number;
+  target_score: number;
+  duration_value: number;
+  duration_unit: "months" | "weeks";
+  duration_weeks: number;
+  daily_minutes: number;
+  weak_areas: StudyPlanWeakArea[];
+  use_site_history: boolean;
+  notes: string;
+  plan_data: StudyPlanData;
+  completed_task_ids: string[];
+  model_name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StudyPlanGenerateInput {
+  current_score: number;
+  target_score: number;
+  duration_value: number;
+  duration_unit: "months" | "weeks";
+  daily_minutes: number;
+  weak_areas: StudyPlanWeakArea[];
+  use_site_history: boolean;
+  notes: string;
+}
+
+export interface StudyPlanStatus {
+  plan: StudyPlan | null;
+  gemini_configured: boolean;
+}
+
+export function studyTaskShortcut(task: StudyPlanTask): {
+  to: string;
+  label: string;
+} {
+  switch (task.category) {
+    case "vocabulary":
+      return { to: "/practice", label: "練單字" };
+    case "listening":
+      return task.target_part
+        ? {
+            to: `/listening?part=${task.target_part}`,
+            label: `練聽力 Part ${task.target_part}`,
+          }
+        : { to: "/listening", label: "練聽力" };
+    case "reading":
+      return task.target_part
+        ? {
+            to: `/reading?part=${task.target_part}`,
+            label: `練閱讀 Part ${task.target_part}`,
+          }
+        : { to: "/reading", label: "練閱讀" };
+    case "mock_exam":
+      return { to: "/mock-exam", label: "寫模擬考" };
+    case "review":
+      return { to: "/progress", label: "複習重要題庫" };
+  }
+}
