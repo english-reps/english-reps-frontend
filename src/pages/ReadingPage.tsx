@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useProgress } from "../contexts/ProgressContext";
 import {
@@ -13,12 +14,22 @@ import { useCatalog } from "../services/catalog";
 import { BookmarkButton } from "../components/BookmarkButton";
 import { CollectionPanel, ErrorNotice, Loading } from "../components/Common";
 
+function parseReadingPartParam(raw: string | null): ReadingPart | null {
+  if (raw === "5" || raw === "6" || raw === "7") {
+    return Number(raw) as ReadingPart;
+  }
+  return null;
+}
+
 export function ReadingPage() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [generation, setGeneration] = useState(0);
   const bank = useCatalog<Reading>("reading"),
     progress = useProgress();
-  const [selectedPart, setSelectedPart] = useState<"all" | ReadingPart>(5),
+  const [selectedPart, setSelectedPart] = useState<"all" | ReadingPart>(
+      () => parseReadingPartParam(searchParams.get("part")) ?? 5,
+    ),
     [topic, setTopic] = useState("all"),
     [difficulty, setDifficulty] = useState("all"),
     [starredOnly, setStarredOnly] = useState(false),
@@ -121,6 +132,14 @@ export function ReadingPage() {
     session?.length,
   ]);
 
+  useEffect(() => {
+    const paramPart = parseReadingPartParam(searchParams.get("part"));
+    if (paramPart !== null) {
+      setSelectedPart(paramPart);
+      setTopic("all");
+    }
+  }, [searchParams]);
+
   if (bank.loading) return <Loading />;
   if (bank.error)
     return <ErrorNotice message={bank.error} retry={bank.retry} />;
@@ -153,6 +172,12 @@ export function ReadingPage() {
   function selectPart(nextPart: "all" | ReadingPart) {
     setSelectedPart(nextPart);
     setTopic("all");
+    if (searchParams.has("part")) {
+      const next = new URLSearchParams(searchParams);
+      if (nextPart === "all") next.delete("part");
+      else next.set("part", String(nextPart));
+      setSearchParams(next, { replace: true });
+    }
   }
 
   const currentUnit = session[index];

@@ -11,6 +11,7 @@ import {
   type Listening,
   type MockExam,
   type Reading,
+  type StudyPlan,
 } from "./domain/types";
 import { resetCsrf } from "./services/api";
 import { resetWakeState } from "./services/wake";
@@ -18,6 +19,9 @@ import { resetWakeState } from "./services/wake";
 let signedIn = false;
 let events: Record<string, unknown>[];
 let mockExamsDb: MockExam[];
+let studyPlanDb: StudyPlan | null;
+let studyPlanGeminiConfigured = true;
+let studyPlanGeneratePayload: Record<string, unknown> | null;
 let failSave = false;
 let failListeningCatalog = false;
 const user = { id: "owner-1", email: "learner@example.com" };
@@ -42,6 +46,9 @@ beforeEach(() => {
   signedIn = false;
   events = [];
   mockExamsDb = [];
+  studyPlanDb = null;
+  studyPlanGeminiConfigured = true;
+  studyPlanGeneratePayload = null;
   failSave = false;
   failListeningCatalog = false;
   sessionStorage.clear();
@@ -137,6 +144,117 @@ beforeEach(() => {
           mockExamsDb = mockExamsDb.filter((row) => row.id !== id);
           return new Response(null, { status: 204 });
         }
+      }
+      if (path.endsWith("/study-plan") && method === "GET") {
+        if (!signedIn)
+          return json({ error: { message: "請先登入" } }, 401);
+        return json({
+          plan: studyPlanDb,
+          gemini_configured: studyPlanGeminiConfigured,
+        });
+      }
+      if (path.endsWith("/study-plan/generate") && method === "POST") {
+        if (!signedIn)
+          return json({ error: { message: "請先登入" } }, 401);
+        if (!studyPlanGeminiConfigured) {
+          return json(
+            {
+              error: {
+                code: "gemini_not_configured",
+                message: "後端尚未設定 GEMINI_API_KEY",
+              },
+            },
+            503,
+          );
+        }
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        studyPlanGeneratePayload = body;
+        const now = new Date().toISOString();
+        const generated: StudyPlan = {
+          id: "plan-1",
+          current_score: Number(body.current_score),
+          target_score: Number(body.target_score),
+          duration_value: Number(body.duration_value),
+          duration_unit: body.duration_unit as "months" | "weeks",
+          duration_weeks:
+            body.duration_unit === "months"
+              ? Number(body.duration_value) * 4
+              : Number(body.duration_value),
+          daily_minutes: Number(body.daily_minutes),
+          weak_areas: (body.weak_areas as StudyPlan["weak_areas"]) || [],
+          use_site_history: Boolean(body.use_site_history),
+          notes: String(body.notes || ""),
+          plan_data: {
+            overview: "穩紮穩打從 550 分衝刺到 785 分的三個月讀書計畫。",
+            target_listening_score: 410,
+            target_reading_score: 375,
+            daily_routine: [
+              { activity: "高頻單字", minutes: 20, tip: "搭配例句朗讀記憶" },
+              { activity: "聽力與閱讀訓練", minutes: 40, tip: "限時作答後檢討" },
+            ],
+            phases: [
+              {
+                phase_number: 1,
+                title: "核心基礎強化",
+                week_range: "第 1–4 週",
+                goal_score: "550–650 分",
+                focus: "補足商務單字與 Part 2/5 基礎題",
+              },
+            ],
+            weeks: [
+              {
+                block_index: 1,
+                label: "第 1 週",
+                theme: "建立聽力與閱讀節奏",
+                milestone: "完成 Part 7 雙篇練習與單字暖身",
+                tasks: [
+                  {
+                    id: "w1-t1",
+                    title: "閱讀 Part 7 長篇理解練習",
+                    description: "練習掌握關鍵資訊與限時掃讀。",
+                    category: "reading",
+                    target_part: 7,
+                    estimated_minutes: 30,
+                  },
+                  {
+                    id: "w1-t2",
+                    title: "聽力 Part 3 對話練習",
+                    description: "先看問題再聽整段對話。",
+                    category: "listening",
+                    target_part: 3,
+                    estimated_minutes: 30,
+                  },
+                ],
+              },
+            ],
+            exam_tips: ["Part 7 注意時間分配", "聽力播放時善用預讀"],
+          },
+          completed_task_ids: [],
+          model_name: "gemini-2.5-flash",
+          created_at: now,
+          updated_at: now,
+        };
+        studyPlanDb = generated;
+        return json({ plan: generated });
+      }
+      if (path.endsWith("/study-plan/tasks") && method === "PATCH") {
+        if (!signedIn || !studyPlanDb)
+          return json({ error: { message: "not found" } }, 404);
+        const body = JSON.parse(String(init?.body)) as {
+          completed_task_ids: string[];
+        };
+        studyPlanDb = {
+          ...studyPlanDb,
+          completed_task_ids: body.completed_task_ids,
+          updated_at: new Date().toISOString(),
+        };
+        return json({ plan: studyPlanDb });
+      }
+      if (path.endsWith("/study-plan") && method === "DELETE") {
+        if (!signedIn || !studyPlanDb)
+          return json({ error: { message: "not found" } }, 404);
+        studyPlanDb = null;
+        return new Response(null, { status: 204 });
       }
       if (path.endsWith("/progress/events")) {
         const body = JSON.parse(String(init?.body));
@@ -794,4 +912,190 @@ it("supports Listening Mock Exam single-play with safety escape hatch, pause/res
     ).not.toBeInTheDocument(),
   );
   expect(mockExamsDb).toHaveLength(0);
+});
+
+it("redirects unauthenticated /study-plan visits to /login and back after signing in", async () => {
+  signedIn = false;
+  open("/study-plan");
+  expect(
+    await screen.findByRole("heading", { name: "歡迎回來" }),
+  ).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("電子信箱"), {
+    target: { value: "learner@example.com" },
+  });
+  fireEvent.change(screen.getByLabelText("密碼（12～128 字元）"), {
+    target: { value: "a-long-test-password" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "登入" }));
+
+  expect(
+    await screen.findByRole("heading", { name: "設定你的多益目標" }),
+  ).toBeInTheDocument();
+});
+
+it("autofills score from completed mock exams, generates a study plan, checks tasks, and deep-links to Reading Part 7", async () => {
+  signedIn = true;
+  const now = new Date().toISOString();
+  mockExamsDb = [
+    {
+      id: "exam-l",
+      section: "listening",
+      status: "completed",
+      question_ids: ["l1"],
+      answers: {},
+      flagged_ids: [],
+      played_keys: [],
+      current_index: 0,
+      duration_seconds: 2700,
+      remaining_seconds: 0,
+      total_questions: 100,
+      correct_count: 60,
+      scaled_score: 300,
+      wrong_ids: [],
+      part_stats: [],
+      created_at: now,
+      updated_at: now,
+      completed_at: now,
+    },
+    {
+      id: "exam-r",
+      section: "reading",
+      status: "completed",
+      question_ids: ["r1"],
+      answers: {},
+      flagged_ids: [],
+      played_keys: [],
+      current_index: 0,
+      duration_seconds: 4500,
+      remaining_seconds: 0,
+      total_questions: 100,
+      correct_count: 50,
+      scaled_score: 250,
+      wrong_ids: [],
+      part_stats: [],
+      created_at: now,
+      updated_at: now,
+      completed_at: now,
+    },
+  ];
+
+  open("/study-plan");
+  expect(
+    await screen.findByRole("button", {
+      name: /帶入最近模擬考推估總分（550 分：聽力 300＋閱讀 250）/,
+    }),
+  ).toBeInTheDocument();
+
+  // Click autofill & submit default 785 / 3 months goal
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: /帶入最近模擬考推估總分（550 分：聽力 300＋閱讀 250）/,
+    }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "閱讀 Part 7" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "使用 Gemini 生成讀書計畫" }),
+  );
+
+  expect(
+    await screen.findByRole("heading", { name: "550 分 → 785 分" }),
+  ).toBeInTheDocument();
+  expect(studyPlanGeneratePayload).toMatchObject({
+    current_score: 550,
+    target_score: 785,
+    duration_value: 3,
+    duration_unit: "months",
+    weak_areas: ["part7"],
+  });
+  expect(screen.getByText("已完成 0 / 2 項任務（0%）")).toBeInTheDocument();
+
+  // Toggle first task checkbox
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /閱讀 Part 7 長篇理解練習/ }),
+  );
+  expect(
+    await screen.findByText("已完成 1 / 2 項任務（50%）"),
+  ).toBeInTheDocument();
+  expect(studyPlanDb?.completed_task_ids).toEqual(["w1-t1"]);
+
+  // Click task shortcut to Reading Part 7
+  fireEvent.click(screen.getByRole("link", { name: "練閱讀 Part 7 →" }));
+  expect(
+    await screen.findByRole("heading", { name: "把多益閱讀，讀成直覺。" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("tab", { name: /閱讀理解/ }),
+  ).toHaveAttribute("aria-selected", "true");
+});
+
+it("shows unconfigured Gemini banner and supports deleting an active study plan", async () => {
+  signedIn = true;
+  studyPlanGeminiConfigured = false;
+  const now = new Date().toISOString();
+  studyPlanDb = {
+    id: "plan-existing",
+    current_score: 500,
+    target_score: 700,
+    duration_value: 2,
+    duration_unit: "months",
+    duration_weeks: 8,
+    daily_minutes: 60,
+    weak_areas: ["part5"],
+    use_site_history: true,
+    notes: "",
+    plan_data: {
+      overview: "既有讀書計畫摘要。",
+      target_listening_score: 360,
+      target_reading_score: 340,
+      daily_routine: [{ activity: "文法題", minutes: 30, tip: "整理錯題" }],
+      phases: [
+        {
+          phase_number: 1,
+          title: "文法打底",
+          week_range: "第 1–4 週",
+          goal_score: "500–600 分",
+          focus: "Part 5 高頻詞性",
+        },
+      ],
+      weeks: [
+        {
+          block_index: 1,
+          label: "第 1 週",
+          theme: "Part 5 基礎",
+          milestone: "完成 50 題",
+          tasks: [
+            {
+              id: "w1-t1",
+              title: "閱讀 Part 5 單句填空",
+              description: "練習詞性題。",
+              category: "reading",
+              target_part: 5,
+              estimated_minutes: 25,
+            },
+          ],
+        },
+      ],
+      exam_tips: ["先看空格前後詞性"],
+    },
+    completed_task_ids: [],
+    model_name: "gemini-2.5-flash",
+    created_at: now,
+    updated_at: now,
+  };
+
+  open("/study-plan");
+  expect(
+    await screen.findByText(/後端尚未設定 Gemini API Key/),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "500 分 → 700 分" }),
+  ).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "刪除目前計畫" }));
+  fireEvent.click(await screen.findByRole("button", { name: "確定刪除計畫" }));
+  expect(
+    await screen.findByRole("heading", { name: "設定你的多益目標" }),
+  ).toBeInTheDocument();
+  expect(studyPlanDb).toBeNull();
 });

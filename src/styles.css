@@ -182,7 +182,7 @@ h2:focus {
 nav {
   display: flex;
   align-self: stretch;
-  gap: 32px;
+  gap: clamp(14px, 1.8vw, 26px);
 }
 
 .nav-button {
@@ -191,6 +191,7 @@ nav {
   padding: 4px 0 0;
   color: var(--muted);
   min-height: 44px;
+  white-space: nowrap;
 }
 
 .nav-button.active {
@@ -3419,5 +3420,492 @@ a.nav-button {
   }
   .group-questions-stack {
     padding: 12px 16px 8px;
+  }
+}
+
+/* AI Study Plan */
+.study-plan-page {
+  padding-bottom: 56px;
+}
+
+.study-plan-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.study-plan-banner {
+  margin-bottom: 24px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: #fdf6e9;
+  border: 1px solid #ead1a1;
+  color: #6b4917;
+  line-height: 1.7;
+}
+
+.study-plan-banner strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.study-plan-banner code {
+  background: rgba(107, 73, 23, 0.08);
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.study-plan-form-card {
+  padding: 28px;
+  margin-bottom: 28px;
+}
+
+.study-plan-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.study-plan-card-head h2 {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+
+.study-plan-muted {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.study-plan-autofill {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background: var(--green-light);
+  border: 1px solid #d5e0cc;
+  font-size: 13px;
+}
+
+.study-plan-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.study-plan-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.study-plan-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.study-plan-field label,
+.study-plan-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.study-plan-field input[type="number"],
+.study-plan-field select,
+.study-plan-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #d6dcd0;
+  background: #fffefa;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.study-plan-field textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.study-plan-duration-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px;
+  gap: 10px;
+}
+
+.study-plan-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.study-plan-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #d7ded1;
+  background: #fffefa;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.study-plan-pill:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.study-plan-pill.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.study-plan-gap-row {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+}
+
+.study-plan-gap-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #edf2e9;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.study-plan-warn {
+  color: #a63d28;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.study-plan-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.study-plan-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.study-plan-checkbox input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+
+.study-plan-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.study-plan-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.study-plan-overview {
+  padding: 28px;
+}
+
+.study-plan-overview-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.study-plan-score-title {
+  font-size: 32px;
+  line-height: 1.3;
+  letter-spacing: -0.8px;
+}
+
+.study-plan-score-title span {
+  color: var(--orange);
+}
+
+.study-plan-split {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.study-plan-meta-col {
+  min-width: 240px;
+  flex: 1;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.study-plan-progress-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.study-plan-progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #e7ece0;
+  overflow: hidden;
+}
+
+.study-plan-progress-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.study-plan-overview-text {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--ink);
+  margin-bottom: 18px;
+}
+
+.study-plan-overview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.study-plan-confirm-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #a63d28;
+}
+
+.study-plan-section h2 {
+  font-size: 20px;
+  margin-bottom: 14px;
+}
+
+.study-plan-routine-grid,
+.study-plan-phases-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.study-plan-mini-card,
+.study-plan-phase-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.study-plan-mini-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.study-plan-mini-card p,
+.study-plan-phase-card p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.study-plan-phase-card h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.study-plan-goal-score {
+  font-weight: 700;
+  color: var(--orange) !important;
+}
+
+.study-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--green-light);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.study-plan-weeks {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.study-plan-week-card {
+  padding: 22px 24px;
+}
+
+.study-plan-week-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.study-plan-week-head h3 {
+  margin: 2px 0 4px;
+  font-size: 18px;
+}
+
+.study-plan-task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.study-plan-task-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fafbf7;
+  border: 1px solid #e1e6d9;
+}
+
+.study-plan-task-row.is-done {
+  background: #f2f6ee;
+  border-color: #d2e0c8;
+}
+
+.study-plan-task-row.is-done strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.study-plan-task-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.study-plan-task-check input[type="checkbox"] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+  flex-shrink: 0;
+}
+
+.study-plan-task-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.study-plan-task-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.study-plan-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f2e8d6;
+  color: #7d5224;
+}
+
+.study-plan-time {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.study-plan-task-desc {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.study-plan-tips {
+  padding: 22px 24px;
+}
+
+.study-plan-tips h2 {
+  font-size: 19px;
+  margin-bottom: 12px;
+}
+
+.study-plan-tips ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+@media (max-width: 760px) {
+  .study-plan-form-card,
+  .study-plan-overview,
+  .study-plan-week-card,
+  .study-plan-tips {
+    padding: 18px;
+  }
+  .study-plan-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .study-plan-task-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .study-plan-task-row .button {
+    align-self: flex-end;
   }
 }

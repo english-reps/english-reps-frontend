@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useProgress } from "../contexts/ProgressContext";
 import {
@@ -16,6 +17,13 @@ import { useCatalog } from "../services/catalog";
 import { BookmarkButton } from "../components/BookmarkButton";
 import { CollectionPanel, ErrorNotice, Loading } from "../components/Common";
 
+function parseListeningPartParam(raw: string | null): ListeningPart | null {
+  if (raw === "1" || raw === "2" || raw === "3" || raw === "4") {
+    return Number(raw) as ListeningPart;
+  }
+  return null;
+}
+
 function speechErrorMessage(code: string) {
   if (code === "unsupported")
     return "此瀏覽器不支援英語語音播放，已開放直接閱讀英文題目與選項作答。";
@@ -32,10 +40,13 @@ function speechErrorMessage(code: string) {
 
 export function ListeningPage() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [generation, setGeneration] = useState(0);
   const bank = useCatalog<Listening>("listening"),
     progress = useProgress();
-  const [selectedPart, setSelectedPart] = useState<"all" | ListeningPart>(2),
+  const [selectedPart, setSelectedPart] = useState<"all" | ListeningPart>(
+      () => parseListeningPartParam(searchParams.get("part")) ?? 2,
+    ),
     [topic, setTopic] = useState("all"),
     [difficulty, setDifficulty] = useState("all"),
     [starredOnly, setStarredOnly] = useState(false),
@@ -139,6 +150,14 @@ export function ListeningPage() {
     session?.length,
   ]);
 
+  useEffect(() => {
+    const paramPart = parseListeningPartParam(searchParams.get("part"));
+    if (paramPart !== null) {
+      setSelectedPart(paramPart);
+      setTopic("all");
+    }
+  }, [searchParams]);
+
   if (bank.loading) return <Loading />;
   if (bank.error)
     return <ErrorNotice message={bank.error} retry={bank.retry} />;
@@ -182,6 +201,12 @@ export function ListeningPage() {
   function selectPart(nextPart: "all" | ListeningPart) {
     setSelectedPart(nextPart);
     setTopic("all");
+    if (searchParams.has("part")) {
+      const next = new URLSearchParams(searchParams);
+      if (nextPart === "all") next.delete("part");
+      else next.set("part", String(nextPart));
+      setSearchParams(next, { replace: true });
+    }
   }
 
   const currentUnit = session[index];
