@@ -403,8 +403,7 @@ export function ProgressPage() {
             <div>
               <h2>星號單字清單</h2>
               <p className="review-list-subtitle">
-                只保留你在「單字練習」或「單字庫」主動按 ★
-                收藏的單字；點開可看例句與發音，熟悉後直接移除。
+                在單字庫按 ★ 收藏單字，點開可看例句與發音，熟悉後可直接移除。
               </p>
             </div>
             <span className="review-count-badge">
@@ -414,8 +413,7 @@ export function ProgressPage() {
           {!starredWordRows.length ? (
             <div className="empty-state">
               <p className="review-empty-note">
-                目前還沒有星號單字。到「單字練習」或「單字庫」點擊 ★
-                即可加入。
+                目前還沒有星號單字。到「單字庫」點擊 ★ 即可加入。
               </p>
               <Link to="/library" className="button secondary small">
                 前往單字庫

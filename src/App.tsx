@@ -3,7 +3,6 @@ import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { ProgressProvider } from "./contexts/ProgressContext";
 import { AuthPage } from "./pages/AuthPage";
-import { PracticePage } from "./pages/PracticePage";
 import { ListeningPage } from "./pages/ListeningPage";
 import { ReadingPage } from "./pages/ReadingPage";
 import { MockExamPage } from "./pages/MockExamPage";
@@ -178,7 +177,7 @@ function Layout() {
       </a>
       <header className="site-header">
         <div className="header-inner">
-          <NavLink className="brand" to="/practice">
+          <NavLink className="brand" to="/library">
             <span className="brand-mark">
               er<span>.</span>
             </span>
@@ -188,12 +187,11 @@ function Layout() {
           </NavLink>
           <nav aria-label="主要導覽">
             {[
-              ["/practice", "單字練習"],
+              ["/library", "單字庫"],
               ["/listening", "聽力練習"],
               ["/reading", "閱讀練習"],
               ["/mock-exam", "模擬測驗"],
               ["/study-plan", "讀書計畫"],
-              ["/library", "單字庫"],
               ["/progress", "我的進度"],
             ].map(([path, label]) => (
               <NavLink
@@ -263,15 +261,16 @@ export function App() {
                             ? "/mock-exam"
                             : window.location.hash === "#study-plan"
                               ? "/study-plan"
-                              : window.location.hash === "#library"
-                                ? "/library"
-                                : "/practice"
+                              : "/library"
                     }
                     replace
                   />
                 }
               />
-              <Route path="practice" element={<PracticePage />} />
+              <Route
+                path="practice"
+                element={<Navigate to="/library" replace />}
+              />
               <Route path="listening" element={<ListeningPage />} />
               <Route path="reading" element={<ReadingPage />} />
               <Route path="mock-exam" element={<MockExamPage />} />
@@ -286,7 +285,7 @@ export function App() {
                 element={
                   <section className="empty-state">
                     <h1>找不到這個頁面</h1>
-                    <NavLink to="/practice">回到單字練習</NavLink>
+                    <NavLink to="/library">回到單字庫</NavLink>
                   </section>
                 }
               />

@@ -15,7 +15,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     location.state.from.startsWith("/") &&
     !location.state.from.startsWith("//")
       ? location.state.from
-      : "/practice";
+      : "/library";
   if (user && !loading) return <Navigate to={destination} replace />;
   async function submit(event: FormEvent) {
     event.preventDefault();

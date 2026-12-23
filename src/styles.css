@@ -429,25 +429,6 @@ h1 span {
   font-size: 10px;
 }
 
-.word-center {
-  text-align: center;
-  padding: 32px 28px 0;
-}
-
-.word-prompt {
-  font-size: 11px;
-  color: #828b7e;
-  letter-spacing: 1px;
-}
-
-.main-word {
-  font: 400 clamp(32px, 4vw, 54px)/1.2 var(--serif);
-  letter-spacing: -1px;
-  margin-top: 20px;
-  color: var(--green);
-  overflow-wrap: anywhere;
-}
-
 .word-pos {
   display: block;
   color: #969d92;
@@ -457,33 +438,12 @@ h1 span {
   font-style: italic;
 }
 
-.reveal-button {
-  margin: 24px auto 0;
-  font-size: 12px;
-  min-height: 40px;
-  border-bottom: 1px solid #c8d2c0;
-  padding: 8px 14px;
-  color: #66815d;
-}
-
-.reveal-button:hover {
-  color: var(--green);
-  background: #f5f7f0;
-}
-
 .card-hint {
   text-align: center;
   font-size: 11px;
   color: #90968a;
   padding: 25px 20px 28px;
   line-height: 1.8;
-}
-
-.card-actions {
-  margin: 0 28px 27px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
 }
 
 .button {
@@ -521,18 +481,6 @@ h1 span {
 
 .button:disabled {
   opacity: 0.45;
-}
-
-.card-actions .primary:disabled {
-  opacity: 1;
-  background: #dde5d6;
-  color: #76836f;
-}
-
-.card-actions .secondary:disabled {
-  opacity: 1;
-  color: #a0a797;
-  border-color: #e7eadd;
 }
 
 .range-bar {
@@ -824,22 +772,6 @@ select {
   margin-top: 7px;
 }
 
-.quiz-word {
-  padding-top: 23px;
-}
-
-.quiz-word .main-word {
-  font-size: 40px;
-  margin-top: 13px;
-}
-
-.quiz-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 27px 28px 0;
-}
-
 .quiz-option {
   border: 1px solid #e0e4d8;
   border-radius: 8px;
@@ -915,10 +847,6 @@ select {
   display: flex;
   margin: 0 28px 27px;
   width: calc(100% - 56px);
-}
-
-.quiz-hint {
-  padding: 24px 20px;
 }
 
 .session-summary {
@@ -1280,15 +1208,9 @@ footer {
   .study-panel {
     min-height: 474px;
   }
-  .word-center {
-    padding-top: 42px;
-  }
   .card-hint {
     padding-top: 28px;
     padding-bottom: 34px;
-  }
-  .card-actions {
-    margin-bottom: 31px;
   }
   .progress-panel {
     padding-top: 25px;
@@ -1349,9 +1271,6 @@ footer {
   }
   .text-button {
     font-size: 11px;
-  }
-  .quiz-options {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -1444,21 +1363,8 @@ footer {
     font-size: 8px;
     letter-spacing: 1.2px;
   }
-  .word-center {
-    padding: 32px 22px 0;
-  }
-  .main-word {
-    font-size: 47px;
-    line-height: 1.2;
-  }
-  .word-prompt {
-    font-size: 10px;
-  }
   .word-pos {
     margin-top: 12px;
-  }
-  .card-actions {
-    margin: 0 22px 23px;
   }
   .card-hint {
     padding: 24px 18px 27px;
@@ -1564,11 +1470,6 @@ footer {
   }
   .example-zh {
     font-size: 11px;
-  }
-  .quiz-options {
-    margin: 24px 22px 0;
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
   }
   .quiz-option {
     padding: 12px 10px;
@@ -1727,9 +1628,6 @@ footer {
   }
   .review-toggle {
     justify-content: flex-end;
-  }
-  .quiz-options {
-    grid-template-columns: 1fr;
   }
   .study-toolbar {
     gap: 8px;
@@ -2096,15 +1994,6 @@ a.nav-button {
   border-top: 1px solid #e0e4d9;
   padding-top: 20px;
 }
-.card-actions,
-.answer-feedback {
-  margin-top: 24px;
-}
-.card-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-}
 .library-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -2277,8 +2166,14 @@ a.nav-button {
   .auth-panel {
     padding: 24px;
   }
+  .header-inner nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0;
+  }
   .nav-button {
-    padding: 14px 10px;
+    justify-content: center;
+    padding: 12px 0;
   }
   .exercise-content {
     padding: 16px;
@@ -3423,9 +3318,20 @@ a.nav-button {
   }
 }
 
+@media (max-width: 480px) {
+  .header-inner nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* AI Study Plan */
 .study-plan-page {
-  padding-bottom: 56px;
+  padding-bottom: 32px;
+}
+
+.study-plan-page .study-panel {
+  min-height: 0;
+  overflow-wrap: anywhere;
 }
 
 .study-plan-heading-actions {
@@ -3623,7 +3529,7 @@ a.nav-button {
 .study-plan-dashboard {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 22px;
 }
 
 .study-plan-overview {
@@ -3656,7 +3562,7 @@ a.nav-button {
 }
 
 .study-plan-meta-col {
-  min-width: 240px;
+  min-width: min(240px, 100%);
   flex: 1;
   max-width: 340px;
   display: flex;
@@ -3717,13 +3623,14 @@ a.nav-button {
 .study-plan-routine-grid,
 .study-plan-phases-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  align-items: start;
+  gap: 12px;
 }
 
 .study-plan-mini-card,
 .study-plan-phase-card {
-  padding: 20px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3741,6 +3648,11 @@ a.nav-button {
   font-size: 13px;
   line-height: 1.7;
   color: var(--muted);
+}
+
+.study-plan-phase-card .eyebrow,
+.study-plan-week-head .eyebrow {
+  margin-bottom: 0;
 }
 
 .study-plan-phase-card h3 {
@@ -3768,7 +3680,7 @@ a.nav-button {
 .study-plan-weeks {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .study-plan-week-card {
@@ -3892,6 +3804,14 @@ a.nav-button {
 }
 
 @media (max-width: 760px) {
+  .study-plan-page h1 span {
+    display: inline-block;
+  }
+  .study-plan-page .page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
   .study-plan-form-card,
   .study-plan-overview,
   .study-plan-week-card,
