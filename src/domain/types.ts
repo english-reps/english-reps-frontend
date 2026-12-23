@@ -267,28 +267,22 @@ export function shuffle<T>(items: T[], random = Math.random): T[] {
   return result;
 }
 
-export function pickUnitSession<
-  T extends { id: string; groupId?: string | null },
->(items: T[], targetQuestions = 10, random = Math.random): QuestionUnit<T>[] {
-  const units = groupItemsIntoUnits(items);
-  if (!units.length) return [];
-  const shuffledUnits = shuffle(units, random);
-  const selected: QuestionUnit<T>[] = [];
-  let total = 0;
-  for (const unit of shuffledUnits) {
-    if (selected.length > 0 && total >= targetQuestions) break;
-    selected.push(unit);
-    total += unit.items.length;
-  }
-  return selected;
-}
-
-export function pickGroupedSession<
-  T extends { id: string; groupId?: string | null },
->(items: T[], limit = 10, random = Math.random): T[] {
-  return pickUnitSession(items, limit, random)
-    .flatMap((unit) => unit.items)
-    .slice(0, limit);
+// Assign numbers once per Part, before any topic, difficulty or bookmark filter.
+export function numberedUnits<T extends Listening | Reading>(entries: T[]) {
+  const counts = new Map<number, number>();
+  return groupItemsIntoUnits(entries).map((unit) => {
+    const part = unit.items[0].part ?? 2;
+    const number = (counts.get(part) ?? 0) + 1;
+    counts.set(part, number);
+    const noun = unit.groupId ? "組" : "題";
+    return {
+      ...unit,
+      part,
+      number,
+      noun,
+      label: `Part ${part} · 第 ${number} ${noun}`,
+    };
+  });
 }
 
 export function stats(records: Progress[]) {

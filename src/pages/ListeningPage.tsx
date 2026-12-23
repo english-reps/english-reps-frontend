@@ -1,28 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
-import { useProgress } from "../contexts/ProgressContext";
 import {
   buildListeningGroupSpeechSegments,
-  groupItemsIntoUnits,
   listeningPartMeta,
-  pickUnitSession,
   topics,
   type Listening,
   type ListeningPart,
-  type QuestionUnit,
 } from "../domain/types";
 import { SpeechPlayer } from "../domain/speech.js";
-import { useCatalog } from "../services/catalog";
 import { BookmarkButton } from "../components/BookmarkButton";
-import { CollectionPanel, ErrorNotice, Loading } from "../components/Common";
-
-function parseListeningPartParam(raw: string | null): ListeningPart | null {
-  if (raw === "1" || raw === "2" || raw === "3" || raw === "4") {
-    return Number(raw) as ListeningPart;
-  }
-  return null;
-}
+import { PracticeBank, type ExerciseProps } from "../components/PracticeBank";
 
 function speechErrorMessage(code: string) {
   if (code === "unsupported")
@@ -39,408 +25,19 @@ function speechErrorMessage(code: string) {
 }
 
 export function ListeningPage() {
-  const { user } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [generation, setGeneration] = useState(0);
-  const bank = useCatalog<Listening>("listening"),
-    progress = useProgress();
-  const [selectedPart, setSelectedPart] = useState<"all" | ListeningPart>(
-      () => parseListeningPartParam(searchParams.get("part")) ?? 2,
-    ),
-    [topic, setTopic] = useState("all"),
-    [difficulty, setDifficulty] = useState("all"),
-    [starredOnly, setStarredOnly] = useState(false),
-    [rate, setRate] = useState(1),
-    [session, setSession] = useState<QuestionUnit<Listening>[] | null>(null),
-    [index, setIndex] = useState(0),
-    [results, setResults] = useState<
-      { unitKey: string; total: number; correct: number }[]
-    >([]);
-
-  const starredIdSet = useMemo(
-    () =>
-      new Set(
-        progress.records
-          .filter(
-            (record) =>
-              record.category === "listening" && record.status === "review",
-          )
-          .map((record) => record.entry_id),
-      ),
-    [progress.records],
-  );
-
-  const partEntries = useMemo(
-    () =>
-      bank.entries.filter(
-        (row) => selectedPart === "all" || (row.part ?? 2) === selectedPart,
-      ),
-    [bank.entries, selectedPart],
-  );
-
-  const availableTopics = useMemo(
-    () => [...new Set(partEntries.map((row) => row.topic))],
-    [partEntries],
-  );
-
-  function filterUnits(): QuestionUnit<Listening>[] {
-    const units = groupItemsIntoUnits(partEntries);
-    return units.filter((unit) => {
-      const first = unit.items[0];
-      if (topic !== "all" && first.topic !== topic) return false;
-      if (
-        difficulty !== "all" &&
-        !unit.items.some((item) => (item.difficulty || "600") === difficulty)
-      )
-        return false;
-      if (
-        starredOnly &&
-        !unit.items.some((item) => starredIdSet.has(item.id))
-      )
-        return false;
-      return true;
-    });
-  }
-
-  function begin(customUnits?: QuestionUnit<Listening>[]) {
-    setGeneration((value) => value + 1);
-    if (customUnits) {
-      setSession(customUnits);
-    } else {
-      const filteredItems = filterUnits().flatMap((u) => u.items);
-      setSession(pickUnitSession(filteredItems, 10));
-    }
-    setIndex(0);
-    setResults([]);
-  }
-
-  useEffect(() => {
-    if (bank.loading || bank.error) return;
-    begin();
-  }, [
-    bank.loading,
-    bank.error,
-    bank.entries,
-    selectedPart,
-    topic,
-    difficulty,
-    starredOnly,
-  ]);
-
-  useEffect(() => {
-    if (
-      !bank.loading &&
-      starredOnly &&
-      !progress.loading &&
-      session !== null &&
-      session.length === 0 &&
-      bank.entries.length > 0
-    ) {
-      if (filterUnits().length > 0) begin();
-    }
-  }, [
-    bank.loading,
-    starredOnly,
-    progress.loading,
-    progress.records,
-    bank.entries,
-    selectedPart,
-    topic,
-    difficulty,
-    session?.length,
-  ]);
-
-  useEffect(() => {
-    const paramPart = parseListeningPartParam(searchParams.get("part"));
-    if (paramPart !== null) {
-      setSelectedPart(paramPart);
-      setTopic("all");
-    }
-  }, [searchParams]);
-
-  if (bank.loading) return <Loading />;
-  if (bank.error)
-    return <ErrorNotice message={bank.error} retry={bank.retry} />;
-  if (session === null) return <Loading />;
-
-  const starredUnitCount = groupItemsIntoUnits(bank.entries).filter((unit) =>
-    unit.items.some((item) => starredIdSet.has(item.id)),
-  ).length;
-
-  const partCounts: Record<ListeningPart, number> = {
-    1: bank.entries.filter((row) => (row.part ?? 2) === 1).length,
-    2: bank.entries.filter((row) => (row.part ?? 2) === 2).length,
-    3: bank.entries.filter((row) => (row.part ?? 2) === 3).length,
-    4: bank.entries.filter((row) => (row.part ?? 2) === 4).length,
-  };
-
-  const partUnitCounts: Record<ListeningPart, number> = {
-    1: groupItemsIntoUnits(
-      bank.entries.filter((row) => (row.part ?? 2) === 1),
-    ).length,
-    2: groupItemsIntoUnits(
-      bank.entries.filter((row) => (row.part ?? 2) === 2),
-    ).length,
-    3: groupItemsIntoUnits(
-      bank.entries.filter((row) => (row.part ?? 2) === 3),
-    ).length,
-    4: groupItemsIntoUnits(
-      bank.entries.filter((row) => (row.part ?? 2) === 4),
-    ).length,
-  };
-
-  const currentMeta =
-    selectedPart === "all"
-      ? {
-          badge: "PARTS 1–4",
-          title: "全題型混合聽力",
-          subtitle: "涵蓋圖片描述、應答問題、簡短對話與簡短獨白",
-        }
-      : listeningPartMeta[selectedPart];
-
-  function selectPart(nextPart: "all" | ListeningPart) {
-    setSelectedPart(nextPart);
-    setTopic("all");
-    if (searchParams.has("part")) {
-      const next = new URLSearchParams(searchParams);
-      if (nextPart === "all") next.delete("part");
-      else next.set("part", String(nextPart));
-      setSearchParams(next, { replace: true });
-    }
-  }
-
-  const currentUnit = session[index];
-  const totalSessionQuestions = session.reduce(
-    (sum, u) => sum + u.items.length,
-    0,
-  );
-  const totalCorrect = results.reduce((sum, r) => sum + r.correct, 0);
-
   return (
-    <>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">LISTEN A LITTLE EVERY DAY</p>
-          <h1>讓英文，聽進日常。</h1>
-          <p>
-            共 {bank.entries.length.toLocaleString()}{" "}
-            題多益聽力練習（Part 1–4），Part 3／4
-            以整組對話同頁作答，按 ★ 即可整組加入重要題庫。
-          </p>
-        </div>
-      </div>
-      <div className="practice-layout">
-        <div className="study-column">
-          {bank.offline && (
-            <ErrorNotice
-              message="目前無法連線到題庫伺服器，已改用內建離線聽力題庫。"
-              retry={bank.retry}
-            />
-          )}
-          <div
-            className="part-selector"
-            role="tablist"
-            aria-label="多益聽力 Part 選擇"
-          >
-            {([1, 2, 3, 4] as ListeningPart[]).map((part) => {
-              const meta = listeningPartMeta[part];
-              const active = selectedPart === part;
-              return (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  key={part}
-                  className={`part-tab ${active ? "active" : ""}`}
-                  onClick={() => selectPart(part)}
-                >
-                  <span className="part-tab-badge">{meta.badge}</span>
-                  <strong>{meta.title}</strong>
-                  <small>
-                    {part === 3 || part === 4
-                      ? `${partUnitCounts[part]} 組（${partCounts[part]} 題）`
-                      : `${partCounts[part]} 題`}
-                  </small>
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedPart === "all"}
-              className={`part-tab ${selectedPart === "all" ? "active" : ""}`}
-              onClick={() => selectPart("all")}
-            >
-              <span className="part-tab-badge">ALL PARTS</span>
-              <strong>全部混合</strong>
-              <small>{bank.entries.length} 題</small>
-            </button>
-          </div>
-          <div className="study-toolbar">
-            <span className="listening-section-label">
-              {currentMeta.badge} STYLE<span>{currentMeta.title}</span>
-            </span>
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => begin()}
-            >
-              ↻ 換一組題目
-            </button>
-          </div>
-          <div className="range-bar listening-range">
-            <label>
-              練習主題
-              <select value={topic} onChange={(e) => setTopic(e.target.value)}>
-                <option value="all">
-                  全部主題 · {partEntries.length.toLocaleString()} 題
-                </option>
-                {availableTopics.map((key) => (
-                  <option key={key} value={key}>
-                    {topics[key] || key}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              難度分級
-              <select
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value)}
-              >
-                <option value="all">全部難度</option>
-                <option value="400">TOEIC 400+ 基礎</option>
-                <option value="600">TOEIC 600+ 核心</option>
-                <option value="800">TOEIC 800+ 進階</option>
-              </select>
-            </label>
-            <label>
-              播放速度
-              <select
-                value={rate}
-                onChange={(e) => setRate(Number(e.target.value))}
-              >
-                <option value={0.8}>0.8× 慢速</option>
-                <option value={1}>1× 一般</option>
-                <option value={1.15}>1.15× 加速</option>
-              </select>
-            </label>
-            <label className="review-toggle">
-              <input
-                type="checkbox"
-                checked={starredOnly}
-                onChange={(e) => setStarredOnly(e.target.checked)}
-              />
-              只練重要聽力
-              <span>{starredUnitCount}</span>
-            </label>
-          </div>
-          <section className="study-panel">
-            <div className="session-header">
-              <span>{currentMeta.subtitle}</span>
-              <span>
-                {Math.min(index + 1, session.length)} / {session.length}
-                {currentUnit && currentUnit.items.length > 1
-                  ? `（本組 ${currentUnit.items.length} 小題）`
-                  : ""}
-              </span>
-            </div>
-            {!session.length ? (
-              <div className="empty-state">
-                <h2>目前沒有符合的題目</h2>
-                <p>先練習，遇到關鍵題目或題組可點擊 ★ 整組加入重要題庫。</p>
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => {
-                    setTopic("all");
-                    setDifficulty("all");
-                    setStarredOnly(false);
-                  }}
-                >
-                  練習全部主題
-                </button>
-              </div>
-            ) : index >= session.length ? (
-              <div className="session-summary">
-                <span className="summary-seal" aria-hidden="true">
-                  ✓
-                </span>
-                <p className="eyebrow">ONE MORE REP, ONE STEP FORWARD.</p>
-                <h2>這一組，聽完也練完了！</h2>
-                <p className="summary-description">
-                  答對 {totalCorrect} / {totalSessionQuestions} 小題
-                </p>
-                <div className="summary-actions">
-                  <button
-                    type="button"
-                    className="button primary"
-                    onClick={() => begin()}
-                  >
-                    再練一組
-                  </button>
-                  <button
-                    type="button"
-                    className="button secondary"
-                    disabled={results.every((row) => row.correct === row.total)}
-                    onClick={() =>
-                      begin(
-                        session.filter((unit) =>
-                          results.some(
-                            (result) =>
-                              result.unitKey === unit.key &&
-                              result.correct < result.total,
-                          ),
-                        ),
-                      )
-                    }
-                  >
-                    重練本次有錯的題組
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <ListeningUnitExercise
-                key={`${generation}:${user?.id || "guest"}:${currentUnit.key}:${index}`}
-                unit={currentUnit}
-                rate={rate}
-                next={(correctCount) => {
-                  setResults([
-                    ...results,
-                    {
-                      unitKey: currentUnit.key,
-                      total: currentUnit.items.length,
-                      correct: correctCount,
-                    },
-                  ]);
-                  setIndex(index + 1);
-                }}
-              />
-            )}
-          </section>
-          <p className="local-note">
-            原創多益仿真題庫，非 ETS 官方題目；使用裝置的英語合成語音。
-          </p>
-        </div>
-        <CollectionPanel
-          category="listening"
-          total={bank.entries.length}
-          entries={bank.entries}
-        />
-      </div>
-    </>
+    <PracticeBank<Listening> category="listening" Exercise={ListeningUnitExercise}>
+      <p className="eyebrow">LISTEN A LITTLE EVERY DAY</p>
+      <h1>讓英文，聽進日常。</h1>
+    </PracticeBank>
   );
 }
 
 function ListeningUnitExercise({
   unit,
   rate,
-  next,
-}: {
-  unit: QuestionUnit<Listening>;
-  rate: number;
-  next: (correctCount: number) => void;
-}) {
+  navigation,
+}: ExerciseProps<Listening>) {
   const first = unit.items[0];
   const isGroup = unit.items.length > 1;
   const qPart: ListeningPart = first.part ?? 2;
@@ -593,7 +190,6 @@ function ListeningUnitExercise({
     <div className="exercise-content">
       <div className="word-heading">
         <span className="word-number">
-          {(unit.groupId || first.id).toUpperCase()} ·{" "}
           {topics[first.topic] || first.topic}
           {first.difficulty ? ` · TOEIC ${first.difficulty}+` : ""}
         </span>
@@ -831,13 +427,7 @@ function ListeningUnitExercise({
                   category="listening"
                   itemLabel={first.id}
                 />
-                <button
-                  type="button"
-                  className="button primary next-button"
-                  onClick={() => next(singleCorrect ? 1 : 0)}
-                >
-                  下一題 →
-                </button>
+                {navigation}
               </div>
             </div>
           )}
@@ -870,7 +460,7 @@ function ListeningUnitExercise({
               <div className="group-subquestion-card" key={q.id}>
                 <div className="group-subquestion-head">
                   <span className="tiny-label">
-                    第 {subIdx + 1} 小題（{q.id}）
+                    第 {subIdx + 1} 小題
                   </span>
                   {submitted && (
                     <span
@@ -947,13 +537,7 @@ function ListeningUnitExercise({
                 category="listening"
                 itemLabel={unit.groupId || first.id}
               />
-              <button
-                type="button"
-                className="button primary next-button"
-                onClick={() => next(correctInGroup)}
-              >
-                下一組 →
-              </button>
+              {navigation}
             </div>
           )}
         </div>

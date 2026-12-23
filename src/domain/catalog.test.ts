@@ -8,8 +8,7 @@ import {
   buildLocalMockExam,
   gradeLocalMockExam,
   groupItemsIntoUnits,
-  pickGroupedSession,
-  pickUnitSession,
+  numberedUnits,
   stats,
   type Listening,
   type Reading,
@@ -55,24 +54,29 @@ it("builds whole-group speech segments and keeps complete question units intact"
   expect(p3GroupSpeech.segments.slice(-3)).toEqual(
     p3Units[0].items.map((q, i) => `Question ${i + 1}. ${q.prompt}`),
   );
+});
 
-  // pickUnitSession never chops a Part 6 (4-question) group in half
-  const p6Session = pickUnitSession(
-    reading.entries.filter((row) => row.part === 6) as Reading[],
-    10,
-    () => 0.42,
-  );
-  expect(p6Session.every((unit) => unit.items.length === 4)).toBe(true);
-  expect(p6Session.length).toBe(3);
-
-  const grouped = pickGroupedSession(
-    listening.entries.filter((row) => row.part === 3) as Listening[],
-    6,
-    () => 0.42,
-  );
-  expect(grouped).toHaveLength(6);
-  expect(grouped[0].groupId).toBe(grouped[1].groupId);
-  expect(grouped[1].groupId).toBe(grouped[2].groupId);
+it("numbers every practice unit in catalog order within each Part", () => {
+  const audio = numberedUnits(listening.entries as Listening[]);
+  const text = numberedUnits(reading.entries as Reading[]);
+  for (const [index, count] of [25, 139, 30, 26, 328, 30, 105].entries()) {
+    const part = index + 1;
+    const units = [...audio, ...text].filter((unit) => unit.part === part);
+    expect(units.map((unit) => unit.number)).toEqual(
+      Array.from({ length: count }, (_, i) => i + 1),
+    );
+    const catalog = (part < 5 ? listening.entries : reading.entries) as (Listening | Reading)[];
+    // Some Part 3 groups are interleaved. Number by first occurrence and
+    // preserve the original order of the questions within each group.
+    const rows = catalog.filter((item) => item.part === part);
+    const keys = rows.map((item) => item.groupId || item.id);
+    expect(units.map((unit) => unit.key)).toEqual([...new Set(keys)]);
+    for (const unit of units) {
+      expect(unit.items.map((item) => item.id)).toEqual(
+        rows.filter((_, i) => keys[i] === unit.key).map((item) => item.id),
+      );
+    }
+  }
 });
 it("empty progress has no invented accuracy", () => {
   expect(stats([])).toEqual({

@@ -712,6 +712,68 @@ it("automatically wakes a sleeping backend via direct wake_url and recovers auth
   expect(directWakeCalls).toBe(1);
 });
 
+it("lets signed-in readers jump to a fixed question number without saving answers or position", async () => {
+  signedIn = true;
+  const page = open("/reading");
+  const rows = reading.entries.filter((item) => item.part === 5);
+  await screen.findByText(rows[0].prompt);
+  expect(screen.getByRole("button", { name: "← 上一題" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "選題" }));
+  fireEvent.click(screen.getByRole("button", { name: "Part 5 · 第 328 題" }));
+  expect(screen.getByText(rows[327].prompt)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "下一題 →" })).toBeDisabled();
+  fireEvent.click(
+    screen.getByRole("group", { name: "選擇答案" }).querySelector("button")!,
+  );
+  expect(screen.getByText("題目與中文解析")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "← 上一題" }));
+  expect(screen.getByText(rows[326].prompt)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "下一題 →" }));
+  expect(screen.queryByText("題目與中文解析")).not.toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText(/練習主題/), {
+    target: { value: rows[1].topic },
+  });
+  expect(screen.getByText("Part 5 · 第 2 題")).toBeInTheDocument();
+  expect(screen.getByText(rows[1].prompt)).toBeInTheDocument();
+  page.unmount();
+  open("/reading");
+  await screen.findByText(rows[0].prompt);
+  expect(events).toHaveLength(0);
+  expect(localStorage.length).toBe(0);
+  expect(sessionStorage.length).toBe(0);
+});
+
+it("moves by intact listening groups and only writes on explicit bookmarking", async () => {
+  signedIn = true;
+  open("/listening?part=3");
+  const rows = listening.entries.filter((item) => item.part === 3);
+  await screen.findByText("Part 3 · 第 1 組");
+  fireEvent.click(screen.getByRole("button", { name: "選題" }));
+  fireEvent.click(screen.getByRole("button", { name: "Part 3 · 第 2 組" }));
+  for (const item of rows.slice(3, 6)) {
+    expect(screen.getByText(item.prompt)).toBeInTheDocument();
+  }
+  fireEvent.click(
+    screen
+      .getByRole("group", { name: "第 1 小題選項" })
+      .querySelector("button")!,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "下一組 →" }));
+  expect(screen.getByText(rows[6].prompt)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "← 上一組" }));
+  expect(screen.getByText("已選 0 / 3 小題")).toBeInTheDocument();
+  expect(events).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", { name: /加入重要題庫/ }));
+  await waitFor(() => expect(events).toHaveLength(3));
+  expect(events.map((event) => event.entry_id)).toEqual(
+    rows.slice(3, 6).map((item) => item.id),
+  );
+  fireEvent.click(screen.getByLabelText(/只練重要聽力/));
+  expect(screen.getByText("Part 3 · 第 2 組")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "下一組 →" })).toBeDisabled();
+});
+
 it("supports whole-group display and whole-group starring for Listening Part 3 and Reading Part 6/7", async () => {
   signedIn = true;
   open("/listening");
