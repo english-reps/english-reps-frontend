@@ -49,16 +49,18 @@ If the environment uses a corporate HTTPS proxy, pass its trusted CA as an optio
 ## Pages and behavior
 
 - `/` and the legacy `/practice` URL redirect to `/library`.
-- `/listening`: 30 original Part 2 style questions, topic/review filters, 0.8/1/1.15× voice,
-  playback before answering, bilingual transcript/explanation, round score and missed-question replay.
+- `/listening` and `/reading`: choose a question or intact group by number, or move through
+  the catalog in order. Each Part has its own numbering. Filters keep the original numbers.
+  Answers, feedback and position are transient. Only manual bookmarks sync to the account.
+- `/mock-exam`: separate timed sessions with resume and grading.
 - `/library`: English/Chinese search, unit/part-of-speech/starred filters, star toggles for unfamiliar
   words, and 20-word pagination.
 - `/login`, `/register`: email/password (12–128 characters), validation and cookie session.
-- `/progress`: protected account summary and wrong/starred review answers.
+- `/progress`: saved vocabulary, bookmarked questions and mock exam history.
 
 Guests can browse and practice; account progress and starred unfamiliar words are saved only after login.
-Failed saves display an explicit retry and reuse the original event ID. The server grades answers and
-deduplicates events. Progress refreshes when the window regains focus; manual refresh is also available.
+Failed saves display an explicit retry and reuse the original event ID. The server deduplicates bookmark events.
+Progress refreshes when the window regains focus; manual refresh is also available.
 Logout removes account data from React state. Session cookies are HttpOnly, CSRF tokens remain in memory,
 and private progress is not cached in localStorage. Backend health is shown in the footer.
 

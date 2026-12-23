@@ -1,0 +1,215 @@
+.practice-bank .study-column {
+  min-width: 0;
+}
+
+.practice-bank .listening-range {
+  margin: 16px 0;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px 16px;
+}
+
+.practice-bank .listening-range > label {
+  max-width: 100%;
+}
+
+.practice-bank .listening-range select {
+  min-width: 0;
+  max-width: 170px;
+  padding-right: 8px;
+  font-size: 12px;
+}
+
+.practice-bank .study-panel {
+  scroll-margin-top: 16px;
+  min-height: 0;
+}
+
+.bank-picker {
+  border-bottom: 1px solid var(--line);
+  background: #fafbf6;
+}
+
+.bank-nav,
+.bank-position,
+.bank-controls,
+.bank-controls button {
+  display: flex;
+  align-items: center;
+}
+
+.bank-nav {
+  justify-content: space-between;
+  padding: 14px 22px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bank-position {
+  gap: 12px;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.bank-position span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bank-controls {
+  gap: 6px;
+}
+
+.bank-controls button,
+.bank-numbers button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffefa;
+  font-size: 13px;
+  color: var(--green);
+}
+
+.bank-controls button {
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+}
+
+.bank-controls button:disabled {
+  opacity: 0.45;
+}
+
+.bank-controls button:not(.bank-toggle):enabled:hover,
+.bank-numbers button:hover {
+  background: var(--green-light);
+  border-color: #82997c;
+}
+
+.bank-controls .bank-toggle,
+.bank-controls .bank-toggle:hover,
+.bank-numbers button[aria-current] {
+  color: white;
+  background: var(--green);
+  border-color: var(--green);
+  font-weight: 600;
+}
+
+.bank-picker-list {
+  max-height: min(46vh, 350px);
+  overflow-y: auto;
+  padding: 0 22px 18px;
+  scroll-padding: 8px;
+}
+
+.bank-picker-list h3 {
+  margin: 0;
+  padding: 10px 0;
+  font-size: 13px;
+}
+
+.bank-numbers {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 7px;
+  padding: 6px;
+}
+
+.bank-numbers button {
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-bank .exercise-content {
+  padding: 0 0 16px;
+}
+
+.practice-bank .word-heading {
+  flex-wrap: wrap;
+}
+
+/* Keep all four options in pairs, or a single column on smaller cards. */
+.practice-bank .listening-choices:has(> :nth-child(4)):not(:has(.correct)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.practice-bank .listening-choice {
+  overflow-wrap: anywhere;
+}
+.practice-bank .listening-choice [lang="en"] {
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .practice-bank .listening-choices:has(> :nth-child(4)):not(:has(.correct)) {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .practice-bank .listening-range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .practice-bank .listening-range > label:not(.review-toggle) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .practice-bank .listening-range select {
+    max-width: 100%;
+  }
+
+  .practice-bank .listening-range .review-toggle {
+    margin: 0;
+    align-self: end;
+  }
+
+  .practice-bank .part-selector {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .bank-reading .part-selector {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bank-reading .review-toggle {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .practice-bank .part-tab {
+    padding: 10px 8px;
+  }
+
+  .bank-nav {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .bank-controls,
+  .bank-position {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .bank-controls button {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 4px;
+  }
+
+  .bank-picker-list {
+    padding: 0 10px 12px;
+  }
+
+  .bank-numbers {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .bank-numbers button {
+    min-height: 44px;
+  }
+}
