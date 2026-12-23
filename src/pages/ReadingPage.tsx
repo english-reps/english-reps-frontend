@@ -1,25 +1,21 @@
 import { useMemo, useState } from "react";
-import { readingPartMeta, type Reading } from "../domain/types";
+import type { Reading } from "../domain/types";
 import { BookmarkButton } from "../components/BookmarkButton";
 import { PracticeBank, type ExerciseProps } from "../components/PracticeBank";
 
 export function ReadingPage() {
   return (
-    <PracticeBank<Reading> category="reading" Exercise={ReadingUnitExercise}>
-      <p className="eyebrow">READ WITH PRECISION EVERY DAY</p>
-      <h1>把多益閱讀，讀成直覺。</h1>
-    </PracticeBank>
+    <PracticeBank<Reading> category="reading" Exercise={ReadingUnitExercise} />
   );
 }
 
-function ReadingUnitExercise({
-  unit,
-  navigation,
-}: ExerciseProps<Reading>) {
+function ReadingUnitExercise({ unit, navigation }: ExerciseProps<Reading>) {
   const first = unit.items[0];
   const isGroup = unit.items.length > 1;
-  const partInfo = readingPartMeta[first.part];
-  const unitIds = useMemo(() => unit.items.map((item) => item.id), [unit.items]);
+  const unitIds = useMemo(
+    () => unit.items.map((item) => item.id),
+    [unit.items],
+  );
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -34,7 +30,9 @@ function ReadingUnitExercise({
     setAnswers((prev) => ({ ...prev, [questionId]: optionLabel }));
   }
 
-  const answeredInGroup = unit.items.filter((q) => Boolean(answers[q.id])).length;
+  const answeredInGroup = unit.items.filter((q) =>
+    Boolean(answers[q.id]),
+  ).length;
   const correctInGroup = unit.items.filter(
     (q) => answers[q.id] === q.answer,
   ).length;
@@ -46,6 +44,7 @@ function ReadingUnitExercise({
         <span className="word-number">
           {first.topic}
           {first.difficulty ? ` · TOEIC ${first.difficulty}+` : ""}
+          {isGroup && ` · 共 ${unit.items.length} 小題`}
         </span>
         <div className="heading-actions">
           <BookmarkButton
@@ -54,10 +53,6 @@ function ReadingUnitExercise({
             itemLabel={unit.groupId || first.id}
             compact
           />
-          <span className="listening-type">
-            {partInfo.shortTitle}
-            {isGroup ? ` · 共 ${unit.items.length} 小題` : ""}
-          </span>
         </div>
       </div>
 
@@ -67,9 +62,7 @@ function ReadingUnitExercise({
             <article className="reading-passage" aria-label="閱讀文章">
               <div className="reading-passage-header">
                 <span className="tiny-label">
-                  {first.part === 6
-                    ? "PASSAGE · 短文填空"
-                    : "PASSAGE · 閱讀文件"}
+                  {first.part === 6 ? "短文填空" : "閱讀文件"}
                 </span>
               </div>
               <div className="reading-passage-body" lang="en">
@@ -78,9 +71,6 @@ function ReadingUnitExercise({
             </article>
           )}
           <div className="reading-prompt-box">
-            <span className="tiny-label">
-              {first.part === 5 ? "SENTENCE" : "QUESTION"}
-            </span>
             <p className="reading-prompt-text" lang="en">
               {first.prompt}
             </p>
@@ -180,9 +170,7 @@ function ReadingUnitExercise({
             >
               <div className="reading-passage-header">
                 <span className="tiny-label">
-                  {first.part === 6
-                    ? "PASSAGE · 短文填空"
-                    : "PASSAGE · 閱讀文件"}
+                  {first.part === 6 ? "短文填空" : "閱讀文件"}
                 </span>
                 {unit.groupId && (
                   <span className="reading-group-tag">

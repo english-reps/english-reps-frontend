@@ -6,7 +6,8 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { useSearchParams } from "react-router-dom";
+import { ChevronDown, SlidersHorizontal, Star } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useProgress } from "../contexts/ProgressContext";
 import {
@@ -19,7 +20,7 @@ import {
   type Reading,
 } from "../domain/types";
 import { useCatalog } from "../services/catalog";
-import { CollectionPanel, ErrorNotice, Loading } from "./Common";
+import { ErrorNotice, Loading } from "./Common";
 import "./PracticeBank.css";
 
 type Item = Listening | Reading;
@@ -155,11 +156,9 @@ function QuestionPicker({
 export function PracticeBank<T extends Item>({
   category,
   Exercise,
-  children,
 }: {
   category: Category;
   Exercise: ComponentType<ExerciseProps<T>>;
-  children: ReactNode;
 }) {
   const bank = useCatalog<T>(category);
   const { user } = useAuth();
@@ -172,6 +171,7 @@ export function PracticeBank<T extends Item>({
   const initialPart =
     tabs.find((tab) => tab.part === requested)?.part ?? (listening ? 2 : 5);
   const [part, setPart] = useState<number | "all">(initialPart);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [topic, setTopic] = useState("all");
   const [difficulty, setDifficulty] = useState("all");
   const [starredOnly, setStarredOnly] = useState(false);
@@ -228,14 +228,17 @@ export function PracticeBank<T extends Item>({
   return (
     <>
       <div className="page-heading">
-        <div>
-          {children}
-          <p>
-            共 {bank.entries.length.toLocaleString()}{" "}
-            題，依題號或題組自由選題。只保留手動標星的題目，不記錄答案或練習位置。
-          </p>
-        </div>
+        <h1>{title}練習</h1>
+        <Link to="/progress?tab=questions" className="bank-saved">
+          <Star size={17} aria-hidden="true" /> 重要題庫
+        </Link>
       </div>
+      {progress.error && (
+        <ErrorNotice
+          message={progress.error}
+          retry={() => void progress.refresh()}
+        />
+      )}
       <div className={`practice-layout practice-bank bank-${category}`}>
         <div className="study-column">
           {bank.offline && (
@@ -286,7 +289,28 @@ export function PracticeBank<T extends Item>({
               <small>{bank.entries.length} 題</small>
             </button>
           </div>
-          <div className="range-bar listening-range">
+          <button
+            type="button"
+            className="filter-toggle"
+            aria-controls="practice-filters"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            篩選
+            <span>
+              {[
+                topic === "all" ? "全部主題" : topics[topic] || topic,
+                difficulty === "all" ? "全部難度" : difficulty + "+",
+                listening && rate + "×",
+                starredOnly && "只練重要題",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+          <div id="practice-filters" className="range-bar listening-range">
             <label>
               練習主題
               <select
@@ -388,16 +412,8 @@ export function PracticeBank<T extends Item>({
               </>
             )}
           </section>
-          <p className="local-note">
-            原創多益仿真題庫，非 ETS 官方題目。
-            {listening && "使用裝置的英語合成語音。"}
-          </p>
+          <p className="local-note">只儲存手動標星的題目。切題後會清除答案。</p>
         </div>
-        <CollectionPanel
-          category={category}
-          total={bank.entries.length}
-          entries={bank.entries}
-        />
       </div>
     </>
   );

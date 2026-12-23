@@ -27,7 +27,7 @@
 
 .bank-picker {
   border-bottom: 1px solid var(--line);
-  background: #fafbf6;
+  background: #f7f7fd;
 }
 
 .bank-nav,
@@ -47,7 +47,7 @@
 
 .bank-position {
   gap: 12px;
-  color: var(--green);
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 
@@ -65,9 +65,9 @@
   min-height: 40px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fffefa;
+  background: #ffffff;
   font-size: 13px;
-  color: var(--green);
+  color: var(--accent);
 }
 
 .bank-controls button {
@@ -82,16 +82,16 @@
 
 .bank-controls button:not(.bank-toggle):enabled:hover,
 .bank-numbers button:hover {
-  background: var(--green-light);
-  border-color: #82997c;
+  background: var(--accent-soft);
+  border-color: #746bd3;
 }
 
 .bank-controls .bank-toggle,
 .bank-controls .bank-toggle:hover,
 .bank-numbers button[aria-current] {
   color: white;
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--accent);
+  border-color: var(--accent);
   font-weight: 600;
 }
 
@@ -181,7 +181,8 @@
   }
 
   .practice-bank .part-tab {
-    padding: 10px 8px;
+    padding: 8px;
+    gap: 3px;
   }
 
   .bank-nav {
@@ -211,5 +212,35 @@
 
   .bank-numbers button {
     min-height: 44px;
+  }
+}
+
+.filter-toggle {
+  display: none;
+}
+@media (max-width: 760px) {
+  .filter-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    margin-block: 6px;
+    color: var(--accent);
+    font-size: 14px;
+  }
+
+  .filter-toggle span {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .filter-toggle[aria-expanded="true"] svg:last-child {
+    transform: rotate(180deg);
+  }
+
+  .filter-toggle[aria-expanded="false"] + .listening-range {
+    display: none;
   }
 }

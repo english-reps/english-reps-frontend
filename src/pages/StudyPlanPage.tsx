@@ -278,15 +278,7 @@ export function StudyPlanPage() {
   return (
     <section className="study-plan-page">
       <div className="page-heading">
-        <div>
-          <p className="eyebrow">AI STUDY ROADMAP.</p>
-          <h1>
-            把目標分數，拆成<span>每天做得到的計畫</span>。
-          </h1>
-          <p>
-            輸入目前分數、目標分數與準備時間，由 Gemini 為你安排分階段里程碑與每週練習課表。
-          </p>
-        </div>
+        <h1>讀書計畫</h1>
         {plan && !showForm && (
           <div className="study-plan-heading-actions">
             <button
@@ -308,11 +300,8 @@ export function StudyPlanPage() {
 
       {!geminiConfigured && (
         <div className="study-plan-banner" role="status">
-          <strong>提醒：後端尚未設定 Gemini API Key</strong>
-          <p>
-            目前伺服器環境尚未填入 <code>GEMINI_API_KEY</code>，因此暫時無法生成新的讀書計畫。請在後端{" "}
-            <code>.env</code> 或 Render 環境變數補上金鑰後再試；已建立的計畫仍可正常查看與勾選進度。
-          </p>
+          <strong>暫時無法產生新計畫</strong>
+          {plan && <p>你仍可查看目前的計畫並勾選任務。</p>}
         </div>
       )}
 
@@ -323,8 +312,8 @@ export function StudyPlanPage() {
               <h2>{plan ? "重新規劃你的讀書計畫" : "設定你的多益目標"}</h2>
               <p className="study-plan-muted">
                 {plan
-                  ? "重新生成成功後才會覆蓋目前計畫與勾選紀錄；若生成失敗，原本的計畫會保留。"
-                  : "生成後會儲存在你的帳號中，跨裝置都能查看與勾選完成任務。"}
+                  ? "新計畫產生後會取代原計畫並清除勾選紀錄。"
+                  : "Gemini 會依照你的目標安排每週任務，並同步至帳號。"}
               </p>
             </div>
             {plan && (
@@ -560,7 +549,7 @@ export function StudyPlanPage() {
                 className="button primary"
                 disabled={generating || scoreInvalid}
               >
-                {generating ? "Gemini 正在規劃你的專屬課表…" : "使用 Gemini 生成讀書計畫"}
+                {generating ? "正在產生計畫…" : "使用 Gemini 生成讀書計畫"}
               </button>
               {generating && (
                 <span className="study-plan-hint" role="status">
@@ -606,7 +595,7 @@ export function StudyPlanPage() {
                   />
                 </div>
                 <small className="study-plan-hint">
-                  更新於 {formatDate(plan.updated_at)} · 模型：{plan.model_name}
+                  更新於 {formatDate(plan.updated_at)}
                 </small>
               </div>
             </div>
@@ -649,7 +638,7 @@ export function StudyPlanPage() {
           {taskError && <ErrorNotice message={taskError} />}
 
           <section className="study-plan-section" aria-label="每日學習節奏">
-            <h2>每日建議節奏</h2>
+            <h2>每日安排</h2>
             <div className="study-plan-routine-grid">
               {plan.plan_data.daily_routine.map((item, idx) => (
                 <article className="study-panel study-plan-mini-card" key={`${item.activity}-${idx}`}>
@@ -664,12 +653,12 @@ export function StudyPlanPage() {
           </section>
 
           <section className="study-plan-section" aria-label="分階段目標">
-            <h2>分階段里程碑</h2>
+            <h2>階段目標</h2>
             <div className="study-plan-phases-grid">
               {plan.plan_data.phases.map((phase) => (
                 <article className="study-panel study-plan-phase-card" key={phase.phase_number}>
                   <p className="eyebrow">
-                    PHASE {phase.phase_number} · {phase.week_range}
+                    第 {phase.phase_number} 階段 · {phase.week_range}
                   </p>
                   <h3>{phase.title}</h3>
                   <p className="study-plan-goal-score">目標：{phase.goal_score}</p>
@@ -679,8 +668,8 @@ export function StudyPlanPage() {
             </div>
           </section>
 
-          <section className="study-plan-section" aria-label="每週任務課表">
-            <h2>每週任務課表</h2>
+          <section className="study-plan-section" aria-label="每週任務">
+            <h2>每週任務</h2>
             <div className="study-plan-weeks">
               {plan.plan_data.weeks.map((week) => {
                 const weekDone = week.tasks.filter((task) =>
@@ -744,7 +733,7 @@ export function StudyPlanPage() {
           </section>
 
           <section className="study-panel study-plan-tips" aria-label="應考提醒與技巧">
-            <h2>衝刺提醒與應考技巧</h2>
+            <h2>應考技巧</h2>
             <ul>
               {plan.plan_data.exam_tips.map((tip, idx) => (
                 <li key={idx}>{tip}</li>

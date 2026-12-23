@@ -1,3 +1,14 @@
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  Headphones,
+  LibraryBig,
+  LogIn,
+  LogOut,
+  Star,
+  UserRound,
+} from "lucide-react";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
@@ -46,6 +57,15 @@ class ErrorBoundary extends Component<
     );
   }
 }
+const navigation = [
+  ["/library", "單字庫", "單字", LibraryBig],
+  ["/listening", "聽力練習", "聽力", Headphones],
+  ["/reading", "閱讀練習", "閱讀", BookOpen],
+  ["/mock-exam", "模擬測驗", "模考", ClipboardList],
+  ["/study-plan", "讀書計畫", "計畫", CalendarDays],
+  ["/progress", "我的進度", "進度", Star],
+] as const;
+
 function Layout() {
   const auth = useAuth(),
     [logoutError, setLogoutError] = useState(""),
@@ -175,56 +195,50 @@ function Layout() {
       <a className="skip-link" href="#main">
         跳至主要內容
       </a>
-      <header className="site-header">
-        <div className="header-inner">
-          <NavLink className="brand" to="/library">
-            <span className="brand-mark">
-              er<span>.</span>
-            </span>
-            <span>
-              English Reps<small>A LITTLE EVERY DAY.</small>
-            </span>
-          </NavLink>
-          <nav aria-label="主要導覽">
-            {[
-              ["/library", "單字庫"],
-              ["/listening", "聽力練習"],
-              ["/reading", "閱讀練習"],
-              ["/mock-exam", "模擬測驗"],
-              ["/study-plan", "讀書計畫"],
-              ["/progress", "我的進度"],
-            ].map(([path, label]) => (
-              <NavLink
-                className={({ isActive }) =>
-                  `nav-button ${isActive ? "active" : ""}`
-                }
-                to={path}
-                key={path}
+      <header className="app-rail">
+        <NavLink className="wordmark" to="/library">
+          <img src="/favicon.svg" width="32" height="35" alt="" />
+          English Reps
+        </NavLink>
+        <nav aria-label="主要導覽" className="app-links">
+          {navigation.map(([path, label, short, Icon]) => (
+            <NavLink to={path} key={path} aria-label={label}>
+              <Icon size={20} aria-hidden="true" />
+              <span>{label}</span>
+              <span className="short-label">{short}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <img
+          className="rail-reader"
+          src="/reader.svg"
+          alt=""
+          width="240"
+          height="198"
+        />
+        <div className="rail-account">
+          {auth.loading ? (
+            <span>連線中…</span>
+          ) : auth.user ? (
+            <>
+              <UserRound size={19} aria-hidden="true" />
+              <span title={auth.user.email}>{auth.user.email}</span>
+              <button
+                type="button"
+                aria-label="登出"
+                title="登出"
+                disabled={busy}
+                onClick={() => void logout()}
               >
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="account-nav">
-            {auth.loading ? (
-              <span>連線中…</span>
-            ) : auth.user ? (
-              <>
-                <span className="account-email">{auth.user.email}</span>
-                <button
-                  className="text-button"
-                  disabled={busy}
-                  onClick={() => void logout()}
-                >
-                  {busy ? "登出中…" : "登出"}
-                </button>
-              </>
-            ) : (
-              <NavLink to="/login" className="button secondary small">
-                登入 / 註冊
-              </NavLink>
-            )}
-          </div>
+                <LogOut size={18} aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <NavLink to="/login">
+              <LogIn size={18} aria-hidden="true" />
+              登入 / 註冊
+            </NavLink>
+          )}
         </div>
       </header>
       <main id="main" tabIndex={-1}>
@@ -235,7 +249,6 @@ function Layout() {
         {auth.loading ? <Loading /> : <Outlet />}
       </main>
       <footer className="site-footer">
-        <span>English Reps · 每天一點英文進步</span>
         <span role="status">{health}</span>
       </footer>
     </>

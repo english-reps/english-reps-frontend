@@ -32,9 +32,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   }
   return (
     <section className="auth-panel study-panel">
-      <p className="eyebrow">YOUR PROGRESS, EVERYWHERE.</p>
-      <h1>{mode === "login" ? "歡迎回來" : "建立你的練習帳號"}</h1>
-      <p>儲存單字、聽力與錯題進度，換裝置也能接著練。</p>
+      <h1>{mode === "login" ? "登入" : "註冊"}</h1>
+      <p>登入後可同步收藏、模考紀錄與讀書計畫。</p>
       <form onSubmit={submit}>
         <label htmlFor="email">電子信箱</label>
         <input

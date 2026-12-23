@@ -1,3 +1,4 @@
+import { BookOpen, Headphones } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
@@ -306,23 +307,16 @@ export function MockExamPage() {
   return (
     <section className="mock-lobby">
       <div className="page-heading">
-        <div>
-          <p className="eyebrow">TOEIC OFFICIAL FORMAT SIMULATION</p>
-          <h1>模擬多益正式考試</h1>
-          <p>
-            比照新制多益正式考試規格，聽力（45 分鐘 / 100 題）與閱讀（75 分鐘 /
-            100 題）分開施測，Part 3、4、6、7 以整組同頁作答。
-          </p>
-        </div>
+        <h1>模擬測驗</h1>
       </div>
 
       {!user && (
         <div className="notice mock-guest-banner" role="status">
-          目前為訪客模式：模擬考進度僅暫存於此瀏覽器分頁，關閉分頁後不保留。
+          訪客關閉分頁後，模考進度會消失。
           <Link to="/login" state={{ from: "/mock-exam" }}>
             登入帳號
           </Link>
-          即可跨裝置保存測驗進度、歷史成績與收藏重要題庫。
+          可同步進度與成績。
         </div>
       )}
 
@@ -335,7 +329,6 @@ export function MockExamPage() {
         >
           <div className="mock-section-heading">
             <div>
-              <p className="eyebrow">IN PROGRESS</p>
               <h2>尚未完成的模擬測驗</h2>
             </div>
             <span className="review-count-badge">
@@ -411,8 +404,8 @@ export function MockExamPage() {
       <div className="mock-start-grid">
         <article className="study-panel mock-start-card">
           <div className="mock-card-top">
-            <span className="part-tab-badge">LISTENING · 45 MIN</span>
-            <h2>多益聽力正式模擬考</h2>
+            <Headphones size={26} aria-hidden="true" />
+            <h2>聽力模擬考</h2>
             <p className="mock-card-desc">
               隨機抽取 100 題、限時 45 分鐘、滿分 495 分。
             </p>
@@ -432,7 +425,7 @@ export function MockExamPage() {
             </li>
           </ul>
           <p className="mock-card-note">
-            輪換美／英／澳／加四國口音，預設限播一次並保留語音異常防呆；作答中可標記整個題組，考完與錯題一起檢討。
+            每題或題組限播一次。可標記題目，交卷後檢討。
           </p>
           <button
             type="button"
@@ -448,8 +441,8 @@ export function MockExamPage() {
 
         <article className="study-panel mock-start-card">
           <div className="mock-card-top">
-            <span className="part-tab-badge">READING · 75 MIN</span>
-            <h2>多益閱讀正式模擬考</h2>
+            <BookOpen size={26} aria-hidden="true" />
+            <h2>閱讀模擬考</h2>
             <p className="mock-card-desc">
               隨機抽取 100 題、限時 75 分鐘、滿分 495 分。
             </p>
@@ -466,7 +459,7 @@ export function MockExamPage() {
             </li>
           </ul>
           <p className="mock-card-note">
-            75 分鐘內可自由切換題號與分配節奏；作答中可將不確定的整組加星號標記，交卷後統一計分，再自行決定是否整組加入重要題庫。
+            可自由切換題號，標記不確定的題目，交卷後檢討。
           </p>
           <button
             type="button"
@@ -484,7 +477,6 @@ export function MockExamPage() {
       <section className="study-panel mock-history-section">
         <div className="mock-section-heading">
           <div>
-            <p className="eyebrow">HISTORY &amp; REVIEW</p>
             <h2>歷史模擬考紀錄</h2>
           </div>
           <Link to="/progress?tab=exams" className="text-button">
@@ -493,7 +485,7 @@ export function MockExamPage() {
         </div>
         {!completedExams.length ? (
           <p className="review-empty-note">
-            目前還沒有完成的模擬測驗；考完交卷後，成績與錯題檢討都會保存在這裡。
+            尚無已完成的測驗。
           </p>
         ) : (
           <div className="mock-history-list">
@@ -966,7 +958,7 @@ function MockExamRunner({
               {unansweredCount > 0
                 ? `（還有 ${unansweredCount} 題未作答，未答題將計為錯誤）`
                 : "（全部題目已作答）"}
-              。交卷後即可查看分數並一起檢討錯題與標記星號題組。
+              。交卷後可查看分數、錯題與已標記的題組。
             </p>
           </div>
           <div className="mock-confirm-actions">
@@ -1037,7 +1029,6 @@ function MockExamRunner({
                 <div className="mock-accent-pill">
                   考場語音：{currentAccent.label}
                 </div>
-                <p className="eyebrow">OFFICIAL LISTENING SIMULATION</p>
                 <h2>
                   {currentUnit.part === 1
                     ? "看圖片，聽四句敘述選出最符合的選項"
@@ -1094,7 +1085,7 @@ function MockExamRunner({
                   >
                     {emergencyText
                       ? "隱藏防呆英文文字"
-                      : "沒聽到聲音？顯示英文文字（防呆）"}
+                      : "沒聽到聲音？顯示英文文字"}
                   </button>
                 </div>
               </div>
@@ -1155,7 +1146,7 @@ function MockExamRunner({
                       <div className="group-subquestion-card" key={q.id}>
                         <div className="group-subquestion-head">
                           <span className="tiny-label">
-                            QUESTION #{qNumber}
+                            第 {qNumber} 題
                           </span>
                           {chosen && (
                             <span className="mock-answered-pill">
@@ -1204,7 +1195,7 @@ function MockExamRunner({
                       aria-label="模擬考閱讀文章"
                     >
                       <div className="reading-passage-header">
-                        <span className="tiny-label">PASSAGE · 閱讀文件</span>
+                        <span className="tiny-label">閱讀文件</span>
                       </div>
                       <div className="reading-passage-body" lang="en">
                         {firstReading.passage}
@@ -1213,7 +1204,7 @@ function MockExamRunner({
                   )}
                   <div className="reading-prompt-box">
                     <span className="tiny-label">
-                      QUESTION #{currentUnit.startIndex + 1}
+                      第 {currentUnit.startIndex + 1} 題
                     </span>
                     <p className="reading-prompt-text" lang="en">
                       {firstReading.prompt}
@@ -1252,8 +1243,8 @@ function MockExamRunner({
                       <div className="reading-passage-header">
                         <span className="tiny-label">
                           {currentUnit.part === 6
-                            ? "PASSAGE · 短文填空"
-                            : "PASSAGE · 閱讀文件"}
+                            ? "短文填空"
+                            : "閱讀文件"}
                         </span>
                         <span className="reading-group-tag">
                           {questionRangeLabel(currentUnit)}（
@@ -1274,7 +1265,7 @@ function MockExamRunner({
                         <div className="group-subquestion-card" key={q.id}>
                           <div className="group-subquestion-head">
                             <span className="tiny-label">
-                              QUESTION #{qNumber}
+                              第 {qNumber} 題
                             </span>
                             {chosen && (
                               <span className="mock-answered-pill">
@@ -1484,7 +1475,6 @@ function MockExamReview({
     <section className="mock-review">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">MOCK EXAM REPORT &amp; REVIEW</p>
           <h1>
             {exam.section === "listening"
               ? "聽力模擬考成績與檢討"
@@ -1538,7 +1528,7 @@ function MockExamReview({
 
       <div className="mock-score-banner">
         <div className="mock-score-main">
-          <span className="tiny-label">ESTIMATED TOEIC SCORE</span>
+          <span className="tiny-label">多益預估分數</span>
           <strong>
             {exam.scaled_score ?? "—"} <span>/ 495</span>
           </strong>
