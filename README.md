@@ -1,8 +1,8 @@
 # English Reps frontend
 
 React + TypeScript + Vite + React Router application for TOEIC self-learners.
-Retains 1,000 source vocabulary words, 30 original listening questions, cards/quizzes,
-search/filter/pagination and wrong-answer practice. Adds account login and private cross-device progress.
+Includes a searchable 1,000-word library, listening and reading practice, mock exams,
+study plans and private cross-device bookmarks.
 
 ## Run the full stack
 
@@ -48,7 +48,7 @@ If the environment uses a corporate HTTPS proxy, pass its trusted CA as an optio
 
 ## Pages and behavior
 
-- `/practice`: 10-word cards/quizzes, unit/review filters, ratings and account mastery.
+- `/` and the legacy `/practice` URL redirect to `/library`.
 - `/listening`: 30 original Part 2 style questions, topic/review filters, 0.8/1/1.15× voice,
   playback before answering, bilingual transcript/explanation, round score and missed-question replay.
 - `/library`: English/Chinese search, unit/part-of-speech/starred filters, star toggles for unfamiliar
@@ -73,7 +73,7 @@ application pages load the live catalog from the backend API, which reads `data/
 `data/listening.json` from the backend repository. Do not change stable IDs. `scripts/import-vocabulary.py`
 can regenerate the vocabulary fixture from PDF text.
 Vitest/Testing Library tests cover routing/login/logout, privacy cleanup, failed-save retries,
-listening playback gating, library star toggling/filtering, catalog completeness, quiz choices, and API errors/CSRF.
+listening playback gating, library star toggling/filtering, catalog completeness, study plan shortcuts, and API errors/CSRF.
 GitHub Actions checks TypeScript, tests and the production build; recommended required check:
 `frontend-checks` (GitHub Settings → Rules → Rulesets → Require status checks).
 

@@ -6,8 +6,6 @@ import {
   buildListeningGroupSpeechSegments,
   buildListeningSpeechSegments,
   buildLocalMockExam,
-  choices,
-  definition,
   gradeLocalMockExam,
   groupItemsIntoUnits,
   pickGroupedSession,
@@ -15,7 +13,6 @@ import {
   stats,
   type Listening,
   type Reading,
-  type Word,
 } from "./types";
 it("retains all source words, listening Parts 1-4, and reading Parts 5-7 with unique IDs", () => {
   expect(words.entries).toHaveLength(1000);
@@ -76,14 +73,6 @@ it("builds whole-group speech segments and keeps complete question units intact"
   expect(grouped).toHaveLength(6);
   expect(grouped[0].groupId).toBe(grouped[1].groupId);
   expect(grouped[1].groupId).toBe(grouped[2].groupId);
-});
-it("every word has four distinct definitions and exactly one correct answer", () => {
-  for (const word of words.entries) {
-    const result = choices(word as Word, words.entries);
-    expect(result).toHaveLength(4);
-    expect(new Set(result.map(definition)).size).toBe(4);
-    expect(result.filter((row) => row.id === word.id)).toHaveLength(1);
-  }
 });
 it("empty progress has no invented accuracy", () => {
   expect(stats([])).toEqual({

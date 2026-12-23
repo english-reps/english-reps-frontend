@@ -71,7 +71,7 @@ export interface Progress {
 export interface StudyEvent {
   event_id: string;
   entry_id: string;
-  kind: "card" | "quiz" | "listening" | "reading";
+  kind: "card" | "listening" | "reading";
   rating?: Status;
   answer?: string;
 }
@@ -291,18 +291,6 @@ export function pickGroupedSession<
     .slice(0, limit);
 }
 
-export function choices(word: Word, entries: Word[]) {
-  const seen = new Set([definition(word)]);
-  const wrong = shuffle(entries)
-    .filter((entry) => {
-      const meaning = definition(entry);
-      if (seen.has(meaning)) return false;
-      seen.add(meaning);
-      return true;
-    })
-    .slice(0, 3);
-  return shuffle([word, ...wrong]);
-}
 export function stats(records: Progress[]) {
   const attempts = records.reduce((sum, row) => sum + row.attempts, 0);
   const correct = records.reduce((sum, row) => sum + row.correct, 0);
@@ -722,7 +710,7 @@ export function studyTaskShortcut(task: StudyPlanTask): {
 } {
   switch (task.category) {
     case "vocabulary":
-      return { to: "/practice", label: "練單字" };
+      return { to: "/library", label: "前往單字庫" };
     case "listening":
       return task.target_part
         ? {

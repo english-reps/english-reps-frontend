@@ -331,26 +331,20 @@ it("protected progress routes to login, shows starred words tab with remove only
   expect(screen.queryByText("company")).not.toBeInTheDocument();
 });
 
-it("a failed bookmark save stays retryable and resends exactly the same event ID", async () => {
-  signedIn = true;
-  failSave = true;
-  open("/practice");
-  fireEvent.click(
-    await screen.findByRole("button", { name: "查看解釋與例句" }),
-  );
-  const starButtons = screen.getAllByRole("button", { name: /加入星號單字/ });
-  fireEvent.click(starButtons[0]);
-  await screen.findByRole("button", { name: "重試" });
-  failSave = false;
-  fireEvent.click(screen.getByRole("button", { name: "重試" }));
-  await waitFor(() =>
+it.each(["/", "/practice"])(
+  "opens the library from %s without a practice tab",
+  async (path) => {
+    open(path);
+    await screen.findByRole("heading", { name: "單字庫" });
+    expect(screen.getByRole("link", { name: "單字庫" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(
-      screen.getAllByRole("button", { name: /從星號單字移除/ }).length,
-    ).toBeGreaterThan(0),
-  );
-  expect(events).toHaveLength(2);
-  expect(events[0].event_id).toBe(events[1].event_id);
-});
+      screen.queryByRole("link", { name: "單字練習" }),
+    ).not.toBeInTheDocument();
+  },
+);
 
 it("listening navigation opens the real page, plays 4 sequential segments, gates until end, and hides transcripts until answered", async () => {
   const utterances: SpeechSynthesisUtterance[] = [];
@@ -372,7 +366,7 @@ it("listening navigation opens the real page, plays 4 sequential segments, gates
       getVoices: () => [],
     },
   });
-  open("/practice");
+  open("/library");
   fireEvent.click(screen.getByRole("link", { name: "聽力練習" }));
   const play = await screen.findByRole("button", {
     name: "▶ 播放題目與 A／B／C",
@@ -1067,10 +1061,10 @@ it("shows unconfigured Gemini banner and supports deleting an active study plan"
           tasks: [
             {
               id: "w1-t1",
-              title: "閱讀 Part 5 單句填空",
-              description: "練習詞性題。",
-              category: "reading",
-              target_part: 5,
+              title: "複習核心單字",
+              description: "閱讀收藏單字的例句。",
+              category: "vocabulary",
+              target_part: null,
               estimated_minutes: 25,
             },
           ],
@@ -1092,6 +1086,10 @@ it("shows unconfigured Gemini banner and supports deleting an active study plan"
     screen.getByRole("heading", { name: "500 分 → 700 分" }),
   ).toBeInTheDocument();
 
+  expect(screen.getByRole("link", { name: "前往單字庫 →" })).toHaveAttribute(
+    "href",
+    "/library",
+  );
   fireEvent.click(screen.getByRole("button", { name: "刪除目前計畫" }));
   fireEvent.click(await screen.findByRole("button", { name: "確定刪除計畫" }));
   expect(
