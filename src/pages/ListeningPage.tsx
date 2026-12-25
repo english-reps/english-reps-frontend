@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   buildListeningGroupSpeechSegments,
-  listeningPartMeta,
   topics,
   type Listening,
   type ListeningPart,
@@ -26,10 +25,10 @@ function speechErrorMessage(code: string) {
 
 export function ListeningPage() {
   return (
-    <PracticeBank<Listening> category="listening" Exercise={ListeningUnitExercise}>
-      <p className="eyebrow">LISTEN A LITTLE EVERY DAY</p>
-      <h1>讓英文，聽進日常。</h1>
-    </PracticeBank>
+    <PracticeBank<Listening>
+      category="listening"
+      Exercise={ListeningUnitExercise}
+    />
   );
 }
 
@@ -41,9 +40,11 @@ function ListeningUnitExercise({
   const first = unit.items[0];
   const isGroup = unit.items.length > 1;
   const qPart: ListeningPart = first.part ?? 2;
-  const partInfo = listeningPartMeta[qPart];
   const isPrintedOptionsPart = qPart === 3 || qPart === 4;
-  const unitIds = useMemo(() => unit.items.map((item) => item.id), [unit.items]);
+  const unitIds = useMemo(
+    () => unit.items.map((item) => item.id),
+    [unit.items],
+  );
 
   const speechData = useMemo(
     () => buildListeningGroupSpeechSegments(unit.items),
@@ -148,7 +149,6 @@ function ListeningUnitExercise({
 
   const totalSteps = speechData.segments.length;
   const currentStepLabel = speechData.labels[playStep] || "題目";
-  const optionLabelsText = qPart === 2 ? "A、B 或 C" : "A、B、C 或 D";
   const optionSlashText = qPart === 2 ? "A／B／C" : "A／B／C／D";
 
   const playButtonIdleLabel =
@@ -161,26 +161,18 @@ function ListeningUnitExercise({
           : "▶ 播放題目與 A／B／C";
 
   const statusText = !player.supported
-    ? "此瀏覽器不支援語音播放，已自動顯示英文題目與選項供直接作答。"
+    ? "此瀏覽器不支援語音播放，可直接閱讀英文作答。"
     : playing
       ? playState === "starting"
-        ? `正在準備英語語音（${currentStepLabel}）…`
-        : `正在播放：${currentStepLabel}（${playStep + 1} / ${totalSteps}）`
-      : submitted
-        ? "可搭配下方逐字稿，再聽一次完整內容。"
-        : speechError
-          ? `語音未能完整播放，可直接閱讀文字或點選 ${optionLabelsText} 作答。`
-          : heard
-            ? isGroup
-              ? `音檔播放完畢，請完成下方全部 ${unit.items.length} 小題後送出對答案。`
-              : "已可作答，請選擇回答。"
-            : attempted
-              ? "播放已暫停，可重聽、顯示題目文字或直接選擇回答。"
-              : isGroup
-                ? `按下播放收聽整段${qPart === 3 ? "對話" : "獨白"}，可邊聽邊作答下方 ${unit.items.length} 小題。`
-                : `按下播放開始，先聽一次後選擇 ${optionLabelsText}。`;
+        ? "準備播放中…"
+        : `${currentStepLabel}（${playStep + 1} / ${totalSteps}）`
+      : heard && !submitted && !isGroup
+        ? "播放完畢，請選擇答案。"
+        : "";
 
-  const answeredInGroup = unit.items.filter((q) => Boolean(answers[q.id])).length;
+  const answeredInGroup = unit.items.filter((q) =>
+    Boolean(answers[q.id]),
+  ).length;
   const correctInGroup = unit.items.filter(
     (q) => answers[q.id] === q.answer,
   ).length;
@@ -192,6 +184,7 @@ function ListeningUnitExercise({
         <span className="word-number">
           {topics[first.topic] || first.topic}
           {first.difficulty ? ` · TOEIC ${first.difficulty}+` : ""}
+          {isGroup && ` · 共 ${unit.items.length} 小題`}
         </span>
         <div className="heading-actions">
           <BookmarkButton
@@ -200,10 +193,6 @@ function ListeningUnitExercise({
             itemLabel={unit.groupId || first.id}
             compact
           />
-          <span className="listening-type">
-            {partInfo.shortTitle}
-            {isGroup ? ` · 共 ${unit.items.length} 小題` : ""}
-          </span>
         </div>
       </div>
 
@@ -237,10 +226,14 @@ function ListeningUnitExercise({
       )}
 
       <div className="listening-center">
-        <div className="listening-emblem" aria-hidden="true">
-          ♫
+        <div className="sound-bars" aria-hidden="true" data-playing={playing}>
+          {[
+            9, 16, 23, 14, 36, 48, 27, 18, 35, 52, 31, 60, 39, 25, 45, 23, 15,
+            29, 17, 9,
+          ].map((height, i) => (
+            <i key={i} style={{ height, animationDelay: `-${i * 0.17}s` }} />
+          ))}
         </div>
-        <p className="eyebrow">LISTEN FIRST. ANSWER NEXT.</p>
         <h2>
           {qPart === 1
             ? "看圖片，聽四句敘述選出最符合的選項"
@@ -248,7 +241,7 @@ function ListeningUnitExercise({
               ? `聽一段雙人對話，完成下方 ${unit.items.length} 個問題`
               : qPart === 4
                 ? `聽一段獨白或公告，完成下方 ${unit.items.length} 個問題`
-                : "先聽，再選出最合適的回答"}
+                : "聽完後選出最合適的回答"}
         </h2>
         <button
           type="button"
@@ -318,7 +311,7 @@ function ListeningUnitExercise({
                 className="text-button"
                 onClick={() => setShowText(true)}
               >
-                無法播音或安靜環境？改看文字作答
+                改看英文作答
               </button>
             )}
           </div>
@@ -375,20 +368,12 @@ function ListeningUnitExercise({
               </button>
             ))}
           </div>
-          {!submitted && (
-            <p className="card-hint listening-instruction">
-              先完整播放一次或開啟文字題目後，即可選擇 {optionLabelsText}
-              ；作答後會顯示中文逐字稿與解析。
-            </p>
-          )}
           {submitted && (
             <div className="listening-feedback" role="status">
               <p
                 className={`quiz-feedback ${singleCorrect ? "is-correct" : "is-incorrect"}`}
               >
-                {singleCorrect
-                  ? "✓ 答對了！"
-                  : `再聽一次也沒關係。正確答案是 ${first.answer}。`}
+                {singleCorrect ? "✓ 答對了！" : `正確答案是 ${first.answer}。`}
               </p>
               <div className="listening-transcript">
                 <h3>逐字稿與中文</h3>

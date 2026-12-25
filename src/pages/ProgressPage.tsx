@@ -325,11 +325,7 @@ export function ProgressPage() {
   return (
     <section>
       <div className="page-heading">
-        <div>
-          <p className="eyebrow">YOUR BOOKMARKS &amp; MOCK EXAMS</p>
-          <h1>我的收藏與模考紀錄</h1>
-          <p>{auth.user.email}</p>
-        </div>
+        <h1>我的進度</h1>
         <button
           className="button secondary"
           disabled={progress.loading || loadingExams}
@@ -361,7 +357,6 @@ export function ProgressPage() {
           className={`part-tab ${tab === "words" ? "active" : ""}`}
           onClick={() => switchTab("words")}
         >
-          <span className="part-tab-badge">STARRED WORDS</span>
           <strong>星號單字</strong>
           <small>{starredWordRows.length} 個單字</small>
         </button>
@@ -372,7 +367,6 @@ export function ProgressPage() {
           className={`part-tab ${tab === "questions" ? "active" : ""}`}
           onClick={() => switchTab("questions")}
         >
-          <span className="part-tab-badge">IMPORTANT BANK</span>
           <strong>重要題庫</strong>
           <small>{importantUnits.length} 題／組（聽力＋閱讀）</small>
         </button>
@@ -383,7 +377,6 @@ export function ProgressPage() {
           className={`part-tab ${tab === "exams" ? "active" : ""}`}
           onClick={() => switchTab("exams")}
         >
-          <span className="part-tab-badge">MOCK HISTORY</span>
           <strong>模擬考紀錄</strong>
           <small>{exams.length} 場測驗</small>
         </button>
@@ -402,9 +395,6 @@ export function ProgressPage() {
           <div className="review-list-header">
             <div>
               <h2>星號單字清單</h2>
-              <p className="review-list-subtitle">
-                在單字庫按 ★ 收藏單字，點開可看例句與發音，熟悉後可直接移除。
-              </p>
             </div>
             <span className="review-count-badge">
               {starredWordRows.length} 個
@@ -507,10 +497,6 @@ export function ProgressPage() {
           <div className="review-list-header">
             <div>
               <h2>重要題庫（聽力＋閱讀）</h2>
-              <p className="review-list-subtitle">
-                只保留你在聽力練習、閱讀練習或模擬考檢討頁主動按 ★
-                收藏的單題或完整題組；展開即可一次複習文章／對話與全部小題，並可整組移除。
-              </p>
             </div>
             <span className="review-count-badge">
               {filteredImportantUnits.length} 題／組
@@ -902,9 +888,6 @@ export function ProgressPage() {
           <div className="review-list-header">
             <div>
               <h2>模擬多益考試紀錄</h2>
-              <p className="review-list-subtitle">
-                保存每次聽力與閱讀正式模擬考的進度、成績、錯題與考中標記；可隨時繼續、點進去檢討或刪除紀錄。
-              </p>
             </div>
             <Link to="/mock-exam" className="button primary small">
               ＋ 開始新模擬考
@@ -919,11 +902,8 @@ export function ProgressPage() {
           {!loadingExams && exams.length === 0 ? (
             <div className="empty-state">
               <p className="review-empty-note">
-                目前還沒有模擬考紀錄，立即來一場 100 題限時模擬考吧！
+                尚無模擬考紀錄。
               </p>
-              <Link to="/mock-exam" className="button primary small">
-                前往模擬正式考試
-              </Link>
             </div>
           ) : (
             <div className="mock-history-list">

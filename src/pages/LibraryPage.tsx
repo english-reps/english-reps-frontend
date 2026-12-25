@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, Search, Star, Volume2 } from "lucide-react";
+import { SpeechPlayer } from "../domain/speech.js";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useProgress } from "../contexts/ProgressContext";
@@ -27,6 +29,54 @@ export function LibraryPage() {
       message: string;
       event: StudyEvent;
     } | null>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const player = useMemo(() => {
+    try {
+      return new SpeechPlayer({
+        synthesis: window.speechSynthesis,
+        Utterance: window.SpeechSynthesisUtterance,
+      });
+    } catch {
+      return new SpeechPlayer();
+    }
+  }, []);
+  const [speaking, setSpeaking] = useState("");
+  const [speechError, setSpeechError] = useState(false);
+
+  useEffect(() => {
+    function focusSearch(event: KeyboardEvent) {
+      if (
+        event.key !== "/" ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.isComposing ||
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLSelectElement
+      )
+        return;
+      event.preventDefault();
+      search.current?.focus();
+    }
+    window.addEventListener("keydown", focusSearch);
+    return () => {
+      window.removeEventListener("keydown", focusSearch);
+      player.stop();
+    };
+  }, [player]);
+
+  function pronounce(word: Word) {
+    setSpeechError(false);
+    setSpeaking(word.id);
+    player.play(word.word, {
+      onComplete: () => setSpeaking(""),
+      onError: () => {
+        setSpeaking("");
+        setSpeechError(true);
+      },
+    });
+  }
+
   const starredIds = new Set(
     progress.records
       .filter((row) => row.category === "vocabulary" && row.status === "review")
@@ -80,16 +130,22 @@ export function LibraryPage() {
   if (bank.error)
     return <ErrorNotice message={bank.error} retry={bank.retry} />;
   return (
-    <section>
+    <section className="library-page">
       <div className="page-heading">
-        <div>
-          <p className="eyebrow">YOUR WORD COLLECTION</p>
-          <h1>單字庫</h1>
-          <p>
-            {bank.entries.length.toLocaleString()}{" "}
-            個多益單字，隨時查找，也能按星號存下不熟的單字。
-          </p>
-        </div>
+        <h1>單字庫</h1>
+        <label className="saved-filter">
+          <input
+            type="checkbox"
+            checked={starredOnly}
+            onChange={(e) => {
+              setStarredOnly(e.target.checked);
+              setPage(0);
+            }}
+          />
+          <Star size={17} aria-hidden="true" />
+          只看星號單字
+          <span>{starredIds.size}</span>
+        </label>
       </div>
       {bank.offline && (
         <ErrorNotice
@@ -98,19 +154,24 @@ export function LibraryPage() {
         />
       )}
       <div className="library-toolbar">
-        <label>
-          搜尋單字或中文
+        <label className="search-field">
+          <Search size={19} aria-hidden="true" />
           <input
+            ref={search}
             type="search"
+            aria-label="搜尋單字或中文"
+            placeholder="搜尋單字或中文"
+            aria-keyshortcuts="/"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setPage(0);
             }}
           />
+          {!query && <kbd aria-hidden="true">/</kbd>}
         </label>
         <label>
-          單元
+          <span className="sr-only">單元</span>
           <select
             value={unit}
             onChange={(e) => {
@@ -129,7 +190,7 @@ export function LibraryPage() {
           </select>
         </label>
         <label>
-          詞性
+          <span className="sr-only">詞性</span>
           <select
             value={pos}
             onChange={(e) => {
@@ -151,23 +212,18 @@ export function LibraryPage() {
               ))}
           </select>
         </label>
-        <label className="review-toggle library-star-filter">
-          <input
-            type="checkbox"
-            checked={starredOnly}
-            onChange={(e) => {
-              setStarredOnly(e.target.checked);
-              setPage(0);
-            }}
-          />
-          只看星號單字
-          <span>{starredIds.size}</span>
-        </label>
       </div>
+      {speechError && (
+        <ErrorNotice message="無法播放發音，請確認裝置已安裝英文語音。" />
+      )}
       {!auth.user && loginPrompt && (
         <div className="notice library-auth-notice" role="alert">
-          請先登入帳號，才能將不熟的單字存進資料庫。{" "}
-          <Link className="text-button" to="/login" state={{ from: "/library" }}>
+          登入後即可收藏單字。{" "}
+          <Link
+            className="text-button"
+            to="/login"
+            state={{ from: "/library" }}
+          >
             前往登入 / 註冊
           </Link>
         </div>
@@ -178,8 +234,19 @@ export function LibraryPage() {
           retry={() => void submitStarEvent(saveError.event)}
         />
       )}
-      <p role="status">找到 {result.length.toLocaleString()} 個單字</p>
+      <div className="word-count">
+        <p role="status">找到 {result.length.toLocaleString()} 個單字</p>
+        <span>
+          第 {currentPage + 1} / {totalPages} 頁
+        </span>
+      </div>
       <div className="study-panel word-list">
+        <div className="word-head" aria-hidden="true">
+          <span>編號</span>
+          <span>單字</span>
+          <span>詞性</span>
+          <span>中文釋義</span>
+        </div>
         {result.slice(currentPage * 20, currentPage * 20 + 20).map((word) => {
           const starred = starredIds.has(word.id);
           const saving = Boolean(pendingIds[word.id]);
@@ -205,7 +272,20 @@ export function LibraryPage() {
                 disabled={saving}
                 onClick={() => toggleStar(word)}
               >
-                {starred ? "★" : "☆"}
+                <Star
+                  size={19}
+                  fill={starred ? "currentColor" : "none"}
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                type="button"
+                className="word-sound"
+                data-playing={speaking === word.id}
+                aria-label={`聽 ${word.word} 發音`}
+                onClick={() => pronounce(word)}
+              >
+                <Volume2 size={18} aria-hidden="true" />
               </button>
               <details className="word-row-details">
                 <summary className="word-row-summary">
@@ -215,15 +295,17 @@ export function LibraryPage() {
                   <strong className="list-word" lang="en">
                     {word.word}
                   </strong>
-                  <span className="list-pos">
+                  <span className="list-pos" data-pos={word.senses[0]?.pos}>
                     {[...new Set(word.senses.map((sense) => sense.pos))].join(
                       " / ",
                     )}
                   </span>
                   <span className="list-meaning">{definition(word)}</span>
-                  <span className="expand-icon" aria-hidden="true">
-                    +
-                  </span>
+                  <ChevronDown
+                    className="expand-icon"
+                    size={18}
+                    aria-hidden="true"
+                  />
                 </summary>
                 <div className="word-row-content">
                   <WordDetails word={word} />

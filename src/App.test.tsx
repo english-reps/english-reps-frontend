@@ -190,7 +190,11 @@ beforeEach(() => {
             target_reading_score: 375,
             daily_routine: [
               { activity: "高頻單字", minutes: 20, tip: "搭配例句朗讀記憶" },
-              { activity: "聽力與閱讀訓練", minutes: 40, tip: "限時作答後檢討" },
+              {
+                activity: "聽力與閱讀訓練",
+                minutes: 40,
+                tip: "限時作答後檢討",
+              },
             ],
             phases: [
               {
@@ -308,7 +312,7 @@ function open(path: string) {
 
 it("protected progress routes to login, shows starred words tab with remove only, and clears on logout", async () => {
   open("/progress");
-  await screen.findByRole("heading", { name: "歡迎回來" });
+  await screen.findByRole("heading", { name: "登入" });
   fireEvent.change(screen.getByLabelText("電子信箱"), {
     target: { value: user.email },
   });
@@ -316,7 +320,7 @@ it("protected progress routes to login, shows starred words tab with remove only
     target: { value: "a-long-test-password" },
   });
   fireEvent.click(screen.getByRole("button", { name: "登入" }));
-  await screen.findByRole("heading", { name: "我的收藏與模考紀錄" });
+  await screen.findByRole("heading", { name: "我的進度" });
   expect(
     screen.queryByRole("heading", { name: "匯入這個瀏覽器的舊進度" }),
   ).not.toBeInTheDocument();
@@ -327,7 +331,7 @@ it("protected progress routes to login, shows starred words tab with remove only
     screen.queryByRole("button", { name: /標記為已記住/ }),
   ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "登出" }));
-  await screen.findByRole("heading", { name: "歡迎回來" });
+  await screen.findByRole("heading", { name: "登入" });
   expect(screen.queryByText("company")).not.toBeInTheDocument();
 });
 
@@ -426,9 +430,7 @@ it("listening remains completable with English-only text fallback when speech er
   await waitFor(() => expect(optionB).toBeEnabled());
   expect(screen.queryByText(question.prompt)).not.toBeInTheDocument();
   expect(screen.queryByText(question.explanation)).not.toBeInTheDocument();
-  fireEvent.click(
-    screen.getByRole("button", { name: "顯示題目與選項文字" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "顯示題目與選項文字" }));
   expect(screen.getByText(question.prompt)).toBeInTheDocument();
   expect(screen.queryByText(question.promptZh)).not.toBeInTheDocument();
   expect(screen.queryByText(question.explanation)).not.toBeInTheDocument();
@@ -439,13 +441,9 @@ it("listening remains completable with English-only text fallback when speech er
 it("listening auto-unlocks with text fallback on unsupported browsers and falls back to bundled data when catalog API fails", async () => {
   failListeningCatalog = true;
   open("/listening");
-  expect(
-    await screen.findByText(/已改用內建離線聽力題庫/),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/已改用內建離線聽力題庫/)).toBeInTheDocument();
   expect(screen.queryByText("目前沒有符合的題目")).not.toBeInTheDocument();
-  expect(
-    screen.getByText(/此瀏覽器不支援語音播放/),
-  ).toBeInTheDocument();
+  expect(screen.getByText(/此瀏覽器不支援語音播放/)).toBeInTheDocument();
   const optionA = screen.getByRole("button", { name: "A 回答 A" });
   expect(optionA).toBeEnabled();
   const fallbackBox = screen.getByLabelText("題目與選項文字");
@@ -514,7 +512,9 @@ it("library search finds English and Chinese and supports direct routes", async 
   expect(companyRow?.querySelector(".list-meaning")).toHaveTextContent(
     "公司；陪伴",
   );
-  expect(companyRow?.querySelector(".expand-icon")).toHaveTextContent("+");
+  fireEvent.click(companyRow!);
+  expect(companyRow?.parentElement).toHaveAttribute("open");
+  expect(screen.getByText(words.entries[0].example)).toBeVisible();
   fireEvent.change(screen.getByLabelText("搜尋單字或中文"), {
     target: { value: "乘客" },
   });
@@ -522,6 +522,32 @@ it("library search finds English and Chinese and supports direct routes", async 
   expect(
     screen.queryByText("company", { exact: true }),
   ).not.toBeInTheDocument();
+});
+
+it("focuses library search with / and pronounces a word without opening or saving it", async () => {
+  const speak = vi.fn();
+  vi.stubGlobal(
+    "SpeechSynthesisUtterance",
+    class {
+      constructor(public text: string) {}
+    },
+  );
+  Object.defineProperty(window, "speechSynthesis", {
+    configurable: true,
+    value: { speak, cancel: vi.fn() },
+  });
+  open("/library");
+  const audio = await screen.findByRole("button", { name: "聽 company 發音" });
+  fireEvent.keyDown(window, { key: "/" });
+  expect(screen.getByLabelText("搜尋單字或中文")).toHaveFocus();
+  fireEvent.click(audio);
+  expect(speak).toHaveBeenCalledWith(
+    expect.objectContaining({ text: "company" }),
+  );
+  expect(screen.getByText("company").closest("details")).not.toHaveAttribute(
+    "open",
+  );
+  expect(events).toHaveLength(0);
 });
 
 it("library star button toggles review/unseen progress, filters starred words, and retries failed saves", async () => {
@@ -532,13 +558,11 @@ it("library star button toggles review/unseen progress, filters starred words, a
     name: "取消標記 company 為不熟",
   });
   expect(companyStar).toHaveAttribute("aria-pressed", "true");
-  expect(companyStar).toHaveTextContent("★");
 
   const passengerStar = screen.getByRole("button", {
     name: "標記 passenger 為不熟",
   });
   expect(passengerStar).toHaveAttribute("aria-pressed", "false");
-  expect(passengerStar).toHaveTextContent("☆");
   fireEvent.click(passengerStar);
 
   await waitFor(() =>
@@ -582,15 +606,11 @@ it("library star button toggles review/unseen progress, filters starred words, a
 it("guest clicking star in library prompts login and returns to library after signing in", async () => {
   open("/library");
   await screen.findByText("找到 1,000 個單字");
-  fireEvent.click(
-    screen.getByRole("button", { name: "標記 company 為不熟" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "標記 company 為不熟" }));
   expect(events).toHaveLength(0);
-  expect(
-    await screen.findByText(/請先登入帳號，才能將不熟的單字存進資料庫/),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/登入後即可收藏單字/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("link", { name: "前往登入 / 註冊" }));
-  await screen.findByRole("heading", { name: "歡迎回來" });
+  await screen.findByRole("heading", { name: "登入" });
   fireEvent.change(screen.getByLabelText("電子信箱"), {
     target: { value: user.email },
   });
@@ -601,7 +621,7 @@ it("guest clicking star in library prompts login and returns to library after si
   await screen.findByRole("heading", { name: "單字庫" });
   expect(
     await screen.findByRole("button", { name: "取消標記 company 為不熟" }),
-  ).toHaveTextContent("★");
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 it("displays cold-start guidance and keeps guest listening usable when API gateway returns 502", async () => {
@@ -625,15 +645,13 @@ it("displays cold-start guidance and keeps guest listening usable when API gatew
   expect(
     await screen.findByText(/後端喚醒中或暫時無回應（502）/),
   ).toBeInTheDocument();
-  expect(
-    await screen.findByText(/已改用內建離線聽力題庫/),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/已改用內建離線聽力題庫/)).toBeInTheDocument();
 });
 
 it("progress page manages starred words (remove only), important questions bank, and mock exam history", async () => {
   signedIn = true;
   open("/progress");
-  await screen.findByRole("heading", { name: "我的收藏與模考紀錄" });
+  await screen.findByRole("heading", { name: "我的進度" });
   expect(await screen.findByText("company")).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "聽 company 發音" }),
@@ -707,7 +725,9 @@ it("automatically wakes a sleeping backend via direct wake_url and recovers auth
     ).not.toBeInTheDocument(),
   );
   await waitFor(() =>
-    expect(screen.queryByText(/已改用內建離線聽力題庫/)).not.toBeInTheDocument(),
+    expect(
+      screen.queryByText(/已改用內建離線聽力題庫/),
+    ).not.toBeInTheDocument(),
   );
   expect(directWakeCalls).toBe(1);
 });
@@ -800,7 +820,7 @@ it("supports whole-group display and whole-group starring for Listening Part 3 a
   // Navigate to Reading Practice
   fireEvent.click(screen.getByRole("link", { name: "閱讀練習" }));
   expect(
-    await screen.findByRole("heading", { name: "把多益閱讀，讀成直覺。" }),
+    await screen.findByRole("heading", { name: "閱讀練習" }),
   ).toBeInTheDocument();
 
   // Part 6 shows passage + all 4 sub-questions together on one screen
@@ -827,15 +847,15 @@ it("supports whole-group display and whole-group starring for Listening Part 3 a
   // Clicking whole-group star saves ALL 4 sub-questions of the group into Important Bank
   fireEvent.click(screen.getAllByRole("button", { name: /加入重要題庫/ })[0]);
   await waitFor(() => expect(events).toHaveLength(4));
-  expect(
-    events.every((e) => e.kind === "card" && e.rating === "review"),
-  ).toBe(true);
+  expect(events.every((e) => e.kind === "card" && e.rating === "review")).toBe(
+    true,
+  );
 });
 
 it("supports full TOEIC Reading Mock Exam flow with whole-group Part 6/7 screen, whole-group flagging, review, starring, and deletion", async () => {
   signedIn = true;
   open("/mock-exam");
-  await screen.findByRole("heading", { name: "模擬多益正式考試" });
+  await screen.findByRole("heading", { name: "模擬測驗" });
 
   fireEvent.click(
     screen.getByRole("button", { name: "開始閱讀模擬考（100 題）" }),
@@ -885,15 +905,17 @@ it("supports full TOEIC Reading Mock Exam flow with whole-group Part 6/7 screen,
   expect(await screen.findByText("第 31–34 題")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /加入重要題庫/ }));
   await waitFor(() => expect(events).toHaveLength(4));
-  expect(
-    events.every((e) => e.kind === "card" && e.rating === "review"),
-  ).toBe(true);
+  expect(events.every((e) => e.kind === "card" && e.rating === "review")).toBe(
+    true,
+  );
 
   // Delete the mock exam record
   fireEvent.click(screen.getByRole("button", { name: "刪除這次測驗" }));
-  fireEvent.click(await screen.findByRole("button", { name: "確定刪除此紀錄" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "確定刪除此紀錄" }),
+  );
   expect(
-    await screen.findByRole("heading", { name: "模擬多益正式考試" }),
+    await screen.findByRole("heading", { name: "模擬測驗" }),
   ).toBeInTheDocument();
   expect(mockExamsDb).toHaveLength(0);
 });
@@ -922,7 +944,7 @@ it("supports Listening Mock Exam single-play with safety escape hatch, pause/res
   });
 
   open("/mock-exam");
-  await screen.findByRole("heading", { name: "模擬多益正式考試" });
+  await screen.findByRole("heading", { name: "模擬測驗" });
   fireEvent.click(
     screen.getByRole("button", { name: "開始聽力模擬考（100 題）" }),
   );
@@ -948,7 +970,7 @@ it("supports Listening Mock Exam single-play with safety escape hatch, pause/res
     screen.getByRole("button", { name: "語音異常？緊急重播一次" }),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: "沒聽到聲音？顯示英文文字（防呆）" }),
+    screen.getByRole("button", { name: "沒聽到聲音？顯示英文文字" }),
   ).toBeInTheDocument();
 
   // Pause & save, verify it appears in "尚未完成的模擬測驗", then delete in-progress exam
@@ -956,9 +978,7 @@ it("supports Listening Mock Exam single-play with safety escape hatch, pause/res
   expect(
     await screen.findByRole("heading", { name: "尚未完成的模擬測驗" }),
   ).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "繼續作答" }),
-  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "繼續作答" })).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "刪除進度" }));
   fireEvent.click(await screen.findByRole("button", { name: "確定刪除" }));
@@ -974,7 +994,7 @@ it("redirects unauthenticated /study-plan visits to /login and back after signin
   signedIn = false;
   open("/study-plan");
   expect(
-    await screen.findByRole("heading", { name: "歡迎回來" }),
+    await screen.findByRole("heading", { name: "登入" }),
   ).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText("電子信箱"), {
@@ -1078,11 +1098,12 @@ it("autofills score from completed mock exams, generates a study plan, checks ta
   // Click task shortcut to Reading Part 7
   fireEvent.click(screen.getByRole("link", { name: "練閱讀 Part 7 →" }));
   expect(
-    await screen.findByRole("heading", { name: "把多益閱讀，讀成直覺。" }),
+    await screen.findByRole("heading", { name: "閱讀練習" }),
   ).toBeInTheDocument();
-  expect(
-    screen.getByRole("tab", { name: /閱讀理解/ }),
-  ).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tab", { name: /閱讀理解/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 });
 
 it("shows unconfigured Gemini banner and supports deleting an active study plan", async () => {
@@ -1141,9 +1162,7 @@ it("shows unconfigured Gemini banner and supports deleting an active study plan"
   };
 
   open("/study-plan");
-  expect(
-    await screen.findByText(/後端尚未設定 Gemini API Key/),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/暫時無法產生新計畫/)).toBeInTheDocument();
   expect(
     screen.getByRole("heading", { name: "500 分 → 700 分" }),
   ).toBeInTheDocument();
