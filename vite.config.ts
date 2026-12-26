@@ -82,11 +82,25 @@ export default defineConfig({
         ],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) =>
-              url.pathname.startsWith("/api/") ||
-              url.pathname === "/api-wake-config.json" ||
-              url.pathname === "/healthz",
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin &&
+              (url.pathname.startsWith("/api/") || url.pathname === "/healthz"),
             handler: "NetworkOnly",
+          },
+          {
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin && url.pathname === "/api-wake-config.json",
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "english-reps-wake-config",
+              expiration: {
+                maxEntries: 1,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [200],
+              },
+            },
           },
           {
             urlPattern: ({ url }) => url.pathname.startsWith("/assets/part1/"),

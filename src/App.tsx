@@ -22,7 +22,7 @@ import { StudyPlanPage } from "./pages/StudyPlanPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { ErrorNotice, Loading } from "./components/Common";
-import { ApiError, errorMessage, request } from "./services/api";
+import { errorMessage, request } from "./services/api";
 import {
   isIosInstallableBrowser,
   isStandaloneDisplayMode,
@@ -30,14 +30,28 @@ import {
 } from "./pwa";
 import {
   BACKEND_READY_EVENT,
-  isGatewayStatus,
+  getWakeErrorStatus,
+  refreshWakeUrl,
   sleepAbortable,
   triggerDirectWake,
   UPSTREAM_UNAVAILABLE_EVENT,
+  withTimeoutSignal,
 } from "./services/wake";
 
 const WAKE_POLL_INTERVAL_MS = 4000;
-const MAX_WAKE_ATTEMPTS = 24;
+const MAX_WAKE_ATTEMPTS = 36;
+const PROACTIVE_WAKE_DELAY_MS = 1200;
+const HEALTH_POLL_TIMEOUT_MS = 15_000;
+
+function formatWakeHealth(status: number): string {
+  if (status > 0) {
+    return `後端喚醒中或暫時無回應（${status}），正在自動喚醒並重新連線…`;
+  }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return "目前處於離線狀態，恢復網路後將自動重新連線…";
+  }
+  return "後端喚醒中或連線逾時，正在自動喚醒並重新連線…";
+}
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -84,7 +98,8 @@ function Layout() {
       isIosInstallableBrowser(),
     ),
     [showIosGuide, setShowIosGuide] = useState(false),
-    wakingRef = useRef(false);
+    wakingRef = useRef(false),
+    unhealthyRef = useRef(false);
 
   useEffect(() => {
     const syncStandalone = () => {
@@ -135,15 +150,25 @@ function Layout() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    const initialHealthController = new AbortController();
+    const abortInitialHealth = () => initialHealthController.abort();
+    signal.addEventListener("abort", abortInitialHealth, { once: true });
+    let proactiveWakeTimer = window.setTimeout(() => {
+      if (!signal.aborted && !wakingRef.current) {
+        setHealth("後端喚醒中，正在自動喚醒並重新連線…");
+        void triggerDirectWake(signal);
+      }
+    }, PROACTIVE_WAKE_DELAY_MS);
 
     async function wakeAndRecover(initialStatus: number) {
+      window.clearTimeout(proactiveWakeTimer);
+      initialHealthController.abort();
       if (wakingRef.current || signal.aborted) return;
       wakingRef.current = true;
+      unhealthyRef.current = true;
       let lastStatus = initialStatus;
       try {
-        setHealth(
-          `後端喚醒中或暫時無回應（${lastStatus}），正在自動喚醒並重新連線…`,
-        );
+        setHealth(formatWakeHealth(lastStatus));
         let wakePromise: Promise<boolean> | undefined =
           triggerDirectWake(signal);
         for (
@@ -177,33 +202,44 @@ function Layout() {
               await sleepAbortable(WAKE_POLL_INTERVAL_MS, signal);
             }
           } else {
-            if (attempt === 6 || attempt === 12) {
+            if (attempt === 6 || attempt === 12 || attempt === 18) {
               wakePromise = triggerDirectWake(signal);
             }
             await sleepAbortable(WAKE_POLL_INTERVAL_MS, signal);
           }
           if (signal.aborted) return;
+          const pollTimeout = withTimeoutSignal(signal, HEALTH_POLL_TIMEOUT_MS);
           try {
-            await request("/health/ready", { signal });
+            await request("/health/ready", { signal: pollTimeout.signal });
             if (signal.aborted) return;
+            unhealthyRef.current = false;
             setHealth("服務已連線");
+            if (typeof caches !== "undefined") void refreshWakeUrl(signal);
             window.dispatchEvent(new Event(BACKEND_READY_EVENT));
             return;
           } catch (error) {
             if (signal.aborted) return;
-            if (error instanceof ApiError && isGatewayStatus(error.status)) {
-              lastStatus = error.status;
-              setHealth(
-                `後端喚醒中或暫時無回應（${lastStatus}），正在自動喚醒並重新連線…`,
-              );
+            const wakeStatus = pollTimeout.didTimeout()
+              ? 0
+              : getWakeErrorStatus(error);
+            if (wakeStatus !== null) {
+              lastStatus = wakeStatus;
+              setHealth(formatWakeHealth(lastStatus));
               continue;
             }
             setHealth("服務暫時無法連線");
             return;
+          } finally {
+            pollTimeout.cleanup();
           }
         }
-        if (!signal.aborted)
-          setHealth(`後端喚醒逾時或暫時無回應（${lastStatus}）`);
+        if (!signal.aborted) {
+          setHealth(
+            lastStatus > 0
+              ? `後端喚醒逾時或暫時無回應（${lastStatus}）`
+              : "後端喚醒逾時，請確認網路或稍後重試",
+          );
+        }
       } finally {
         wakingRef.current = false;
       }
@@ -217,25 +253,65 @@ function Layout() {
           : 502;
       void wakeAndRecover(status);
     };
+    const onResume = () => {
+      if (unhealthyRef.current && !wakingRef.current && !signal.aborted) {
+        void wakeAndRecover(0);
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") onResume();
+    };
     window.addEventListener(UPSTREAM_UNAVAILABLE_EVENT, onUpstreamUnavailable);
+    window.addEventListener("online", onResume);
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
-    request("/health/ready", { signal })
+    const initialTimeout = withTimeoutSignal(
+      initialHealthController.signal,
+      HEALTH_POLL_TIMEOUT_MS,
+    );
+    request("/health/ready", { signal: initialTimeout.signal })
       .then(() => {
-        if (!signal.aborted) setHealth("服務已連線");
+        window.clearTimeout(proactiveWakeTimer);
+        if (signal.aborted) return;
+        const neededRecovery = unhealthyRef.current;
+        unhealthyRef.current = false;
+        setHealth("服務已連線");
+        if (typeof caches !== "undefined") void refreshWakeUrl(signal);
+        if (neededRecovery) {
+          window.dispatchEvent(new Event(BACKEND_READY_EVENT));
+        }
       })
       .catch((error) => {
-        if (signal.aborted) return;
-        if (error instanceof ApiError && isGatewayStatus(error.status)) {
-          void wakeAndRecover(error.status);
+        window.clearTimeout(proactiveWakeTimer);
+        if (
+          signal.aborted ||
+          (initialHealthController.signal.aborted &&
+            !initialTimeout.didTimeout())
+        ) {
+          return;
+        }
+        const wakeStatus = initialTimeout.didTimeout()
+          ? 0
+          : getWakeErrorStatus(error);
+        if (wakeStatus !== null) {
+          void wakeAndRecover(wakeStatus);
         } else {
+          unhealthyRef.current = true;
           setHealth("服務暫時無法連線");
         }
+      })
+      .finally(() => {
+        initialTimeout.cleanup();
       });
     return () => {
+      window.clearTimeout(proactiveWakeTimer);
+      signal.removeEventListener("abort", abortInitialHealth);
       window.removeEventListener(
         UPSTREAM_UNAVAILABLE_EVENT,
         onUpstreamUnavailable,
       );
+      window.removeEventListener("online", onResume);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       controller.abort();
     };
   }, []);

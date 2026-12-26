@@ -732,6 +732,132 @@ it("automatically wakes a sleeping backend via direct wake_url and recovers auth
   expect(directWakeCalls).toBe(1);
 });
 
+it("recovers from Cloudflare 524 and network TypeError on PWA cold start using CacheStorage wake_url", async () => {
+  const originalCaches = Object.getOwnPropertyDescriptor(globalThis, "caches");
+  const wakeUrl =
+    "https://english-reps-api-staging-uvmg.onrender.com/api/v1/health/live";
+  const bucket = new Map<string, Response>([
+    [
+      "/api-wake-config.json",
+      new Response(JSON.stringify({ wake_url: wakeUrl }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    ],
+  ]);
+  const memoryCaches = {
+    async open() {
+      return {
+        async match(key: RequestInfo | URL) {
+          return bucket
+            .get(typeof key === "string" ? key : key.toString())
+            ?.clone();
+        },
+        async put(key: RequestInfo | URL, response: Response) {
+          bucket.set(
+            typeof key === "string" ? key : key.toString(),
+            response.clone(),
+          );
+        },
+        async delete(key: RequestInfo | URL) {
+          return bucket.delete(typeof key === "string" ? key : key.toString());
+        },
+      };
+    },
+    async delete() {
+      bucket.clear();
+      return true;
+    },
+  };
+  Object.defineProperty(globalThis, "caches", {
+    configurable: true,
+    value: memoryCaches,
+  });
+
+  let backendAwake = false;
+  let directWakeCalls = 0;
+  let configFetchedBeforeWake = false;
+  let resolveWake!: () => void;
+  const wakeGate = new Promise<void>((resolve) => {
+    resolveWake = resolve;
+  });
+
+  try {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string, init?: RequestInit) => {
+        if (path === "/api-wake-config.json") {
+          if (!backendAwake) configFetchedBeforeWake = true;
+          return json({ wake_url: wakeUrl });
+        }
+        if (path === wakeUrl) {
+          expect(init).toMatchObject({
+            method: "GET",
+            mode: "no-cors",
+            credentials: "omit",
+            cache: "no-store",
+          });
+          directWakeCalls++;
+          await wakeGate;
+          backendAwake = true;
+          return new Response(null, { status: 200 });
+        }
+        if (!backendAwake) {
+          if (path.endsWith("/auth/me")) {
+            throw new TypeError("Failed to fetch");
+          }
+          return new Response("<html>524 A Timeout Occurred</html>", {
+            status: 524,
+          });
+        }
+        if (path.endsWith("/health/ready")) return json({ status: "ready" });
+        if (path.endsWith("/auth/me")) return json(user);
+        if (path.endsWith("/progress")) return json({ records: [] });
+        if (path.endsWith("/catalog/vocabulary"))
+          return json({ entries: words.entries });
+        throw new Error(`Unexpected request ${path}`);
+      }),
+    );
+
+    open("/library");
+    expect(
+      await screen.findByText(/帳號服務正在喚醒/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("帳號服務暫時無法連線。"),
+    ).not.toBeInTheDocument();
+    expect(await screen.findByText("找到 1,000 個單字")).toBeInTheDocument();
+    expect(
+      await screen.findByText(/已改用內建離線單字庫/),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(directWakeCalls).toBe(1));
+    expect(configFetchedBeforeWake).toBe(false);
+
+    resolveWake();
+    expect(await screen.findByText("服務已連線")).toBeInTheDocument();
+    expect(await screen.findByText(user.email)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText(/帳號服務正在喚醒/)).not.toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/已改用內建離線單字庫/),
+      ).not.toBeInTheDocument(),
+    );
+    expect(directWakeCalls).toBe(1);
+    expect(configFetchedBeforeWake).toBe(false);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  } finally {
+    resolveWake();
+    if (originalCaches) {
+      Object.defineProperty(globalThis, "caches", originalCaches);
+    } else {
+      Reflect.deleteProperty(globalThis, "caches");
+    }
+  }
+});
+
 it("lets signed-in readers jump to a fixed question number without saving answers or position", async () => {
   signedIn = true;
   const page = open("/reading");
