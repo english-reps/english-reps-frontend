@@ -1178,3 +1178,80 @@ it("shows unconfigured Gemini banner and supports deleting an active study plan"
   ).toBeInTheDocument();
   expect(studyPlanDb).toBeNull();
 });
+
+it("shows 安裝 App button on beforeinstallprompt, prompts install, and hides when accepted", async () => {
+  open("/library");
+  await screen.findByRole("heading", { name: "單字庫" });
+  expect(
+    screen.queryByRole("button", { name: "安裝 App" }),
+  ).not.toBeInTheDocument();
+
+  const prompt = vi.fn().mockResolvedValue(undefined);
+  const installEvent = Object.assign(
+    new Event("beforeinstallprompt", { cancelable: true }),
+    {
+      prompt,
+      userChoice: Promise.resolve({ outcome: "accepted" as const }),
+    },
+  );
+  window.dispatchEvent(installEvent);
+  expect(installEvent.defaultPrevented).toBe(true);
+
+  const installBtn = await screen.findByRole("button", { name: "安裝 App" });
+  fireEvent.click(installBtn);
+  await waitFor(() => expect(prompt).toHaveBeenCalledTimes(1));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "安裝 App" }),
+    ).not.toBeInTheDocument(),
+  );
+});
+
+it("shows 安裝 App button and opens/closes home-screen guide on iOS Safari", async () => {
+  const originalUserAgent = Object.getOwnPropertyDescriptor(
+    navigator,
+    "userAgent",
+  );
+  const originalMaxTouchPoints = Object.getOwnPropertyDescriptor(
+    navigator,
+    "maxTouchPoints",
+  );
+  Object.defineProperty(navigator, "userAgent", {
+    configurable: true,
+    value:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15",
+  });
+  Object.defineProperty(navigator, "maxTouchPoints", {
+    configurable: true,
+    value: 5,
+  });
+
+  try {
+    open("/library");
+    const installBtn = await screen.findByRole("button", { name: "安裝 App" });
+    fireEvent.click(installBtn);
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "安裝至主畫面說明",
+    });
+    expect(dialog).toHaveTextContent("加入主畫面");
+
+    fireEvent.click(screen.getByRole("button", { name: "知道了" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "安裝至主畫面說明" }),
+      ).not.toBeInTheDocument(),
+    );
+  } finally {
+    if (originalUserAgent) {
+      Object.defineProperty(navigator, "userAgent", originalUserAgent);
+    }
+    if (originalMaxTouchPoints) {
+      Object.defineProperty(
+        navigator,
+        "maxTouchPoints",
+        originalMaxTouchPoints,
+      );
+    }
+  }
+});

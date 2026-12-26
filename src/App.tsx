@@ -2,6 +2,7 @@ import {
   BookOpen,
   CalendarDays,
   ClipboardList,
+  Download,
   Headphones,
   LibraryBig,
   LogIn,
@@ -22,6 +23,11 @@ import { LibraryPage } from "./pages/LibraryPage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { ErrorNotice, Loading } from "./components/Common";
 import { ApiError, errorMessage, request } from "./services/api";
+import {
+  isIosInstallableBrowser,
+  isStandaloneDisplayMode,
+  type BeforeInstallPromptEvent,
+} from "./pwa";
 import {
   BACKEND_READY_EVENT,
   isGatewayStatus,
@@ -71,7 +77,61 @@ function Layout() {
     [logoutError, setLogoutError] = useState(""),
     [busy, setBusy] = useState(false),
     [health, setHealth] = useState("檢查服務中…"),
+    [deferredPrompt, setDeferredPrompt] =
+      useState<BeforeInstallPromptEvent | null>(null),
+    [installed, setInstalled] = useState(() => isStandaloneDisplayMode()),
+    [iosInstallable, setIosInstallable] = useState(() =>
+      isIosInstallableBrowser(),
+    ),
+    [showIosGuide, setShowIosGuide] = useState(false),
     wakingRef = useRef(false);
+
+  useEffect(() => {
+    const syncStandalone = () => {
+      const standalone = isStandaloneDisplayMode();
+      setInstalled(standalone);
+      setIosInstallable(isIosInstallableBrowser());
+      if (standalone) {
+        setDeferredPrompt(null);
+        setShowIosGuide(false);
+      }
+    };
+    const onBeforeInstallPrompt = (event: Event) => {
+      if (isStandaloneDisplayMode()) return;
+      event.preventDefault();
+      setDeferredPrompt(event as BeforeInstallPromptEvent);
+    };
+    const onAppInstalled = () => {
+      setInstalled(true);
+      setDeferredPrompt(null);
+      setIosInstallable(false);
+      setShowIosGuide(false);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("appinstalled", onAppInstalled);
+    const media = window.matchMedia?.("(display-mode: standalone)");
+    media?.addEventListener?.("change", syncStandalone);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", onAppInstalled);
+      media?.removeEventListener?.("change", syncStandalone);
+    };
+  }, []);
+
+  async function handleInstallClick() {
+    if (deferredPrompt) {
+      await deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstalled(true);
+        setDeferredPrompt(null);
+      }
+      return;
+    }
+    if (iosInstallable) {
+      setShowIosGuide((prev) => !prev);
+    }
+  }
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -216,6 +276,16 @@ function Layout() {
           width="240"
           height="198"
         />
+        {!installed && (deferredPrompt !== null || iosInstallable) && (
+          <button
+            type="button"
+            className="rail-install"
+            onClick={() => void handleInstallClick()}
+          >
+            <Download size={17} aria-hidden="true" />
+            <span>安裝 App</span>
+          </button>
+        )}
         <div className="rail-account">
           {auth.loading ? (
             <span>連線中…</span>
@@ -241,6 +311,32 @@ function Layout() {
           )}
         </div>
       </header>
+      {showIosGuide && (
+        <div
+          className="pwa-ios-guide"
+          role="dialog"
+          aria-modal="true"
+          aria-label="安裝至主畫面說明"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowIosGuide(false);
+          }}
+        >
+          <div className="pwa-ios-guide-card">
+            <h2>安裝至主畫面</h2>
+            <ol>
+              <li>點選 Safari 工具列的「分享」圖示</li>
+              <li>選擇「加入主畫面」，即可從桌面全螢幕開啟 English Reps</li>
+            </ol>
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => setShowIosGuide(false)}
+            >
+              知道了
+            </button>
+          </div>
+        </div>
+      )}
       <main id="main" tabIndex={-1}>
         {auth.error && (
           <ErrorNotice message={auth.error} retry={() => void auth.refresh()} />

@@ -37,10 +37,10 @@ main { padding-block: 40px 0; }
   overflow-y: auto;
   background: var(--night);
   color: white;
-  padding: 36px 18px 22px;
+  padding: calc(36px + env(safe-area-inset-top)) 18px 22px;
   z-index: 10;
 }
-.wordmark, .app-links a, .rail-account, .rail-account a {
+.wordmark, .app-links a, .rail-account, .rail-account a, .rail-install {
   display: flex;
   align-items: center;
 }
@@ -63,6 +63,8 @@ main { padding-block: 40px 0; }
   border-radius: 11px;
   font-weight: 550;
   color: #d0d0e7;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .app-links svg { stroke-width: 1.85; }
 .app-links .short-label { display: none; }
@@ -75,7 +77,7 @@ main { padding-block: 40px 0; }
   right: 12px;
   border-top: 1px solid #ffffff21;
 }
-.app-links a:hover, .rail-account a:hover, .rail-account button:hover { background: #ffffff12; }
+.app-links a:hover, .rail-account a:hover, .rail-account button:hover, .rail-install:hover { background: #ffffff12; }
 .app-links a.active {
   background: #c3beff;
   color: var(--night);
@@ -87,6 +89,53 @@ main { padding-block: 40px 0; }
   width: min(100%, 212px);
   height: auto;
   flex-shrink: 0;
+}
+.rail-install {
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  width: 100%;
+  border-radius: 9px;
+  background: #ffffff0d;
+  border: 1px solid #c3beff66;
+  color: #edecff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pwa-ios-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 19, 36, 0.56);
+}
+.pwa-ios-guide-card {
+  width: min(100%, 360px);
+  padding: 22px;
+  border-radius: 16px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 40px rgba(20, 19, 36, 0.24);
+}
+.pwa-ios-guide-card h2 {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+.pwa-ios-guide-card ol {
+  margin: 0 0 18px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ink);
+}
+.pwa-ios-guide-card .button {
+  width: 100%;
 }
 .rail-account {
   margin-top: 14px;
@@ -114,7 +163,7 @@ main { padding-block: 40px 0; }
   border: 1px solid #ffffff40;
 }
 @media (max-height: 760px) and (min-width: 901px) {
-  .app-rail { padding-block: 22px 16px; }
+  .app-rail { padding-block: calc(22px + env(safe-area-inset-top)) 16px; }
   .app-links { margin-block: 28px 8px; }
   .rail-reader { max-height: max(0px, calc(100dvh - 550px)); }
   .rail-account { margin-top: auto; }
@@ -365,11 +414,17 @@ h2 { letter-spacing: -0.025em; }
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    padding: 13px var(--gutter);
+    padding: calc(13px + env(safe-area-inset-top)) var(--gutter) 13px;
     overflow: visible;
   }
   .wordmark { font-size: 19px; padding: 0; gap: 7px; }
   .wordmark img { width: 25px; height: auto; }
+  .rail-install {
+    width: auto;
+    margin: 0 8px 0 auto;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
   .rail-account { padding: 0; margin: 0; border: 0; gap: 4px; }
   .rail-account a { padding: 10px 12px; font-size: 13px; }
   .rail-account span { max-width: 24vw; }
@@ -453,6 +508,7 @@ h2 { letter-spacing: -0.025em; }
   .auth-panel { margin: 12px auto; }
 }
 @media (max-width: 480px) {
+  .rail-install { padding: 8px 10px; font-size: 13px; }
   .rail-account span, .rail-account > svg { display: none; }
   .rail-account button::before { content: "登出"; padding-right: 6px; }
   .rail-account button { display: inline-flex; align-items: center; font-size: 14px; }
