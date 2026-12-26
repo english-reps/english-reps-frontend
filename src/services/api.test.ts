@@ -71,3 +71,56 @@ it("handles empty logout responses and malformed server pages", async () => {
     message: expect.stringContaining("HTTP 502"),
   });
 });
+
+it("dispatches upstream-unavailable event on Cloudflare 524 HTML responses", async () => {
+  const listener = vi.fn();
+  window.addEventListener("english-reps:upstream-unavailable", listener);
+  try {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response("<html>timeout</html>", { status: 524 }),
+        ),
+    );
+    await expect(request("/auth/me")).rejects.toMatchObject({
+      status: 524,
+      code: "upstream_unavailable",
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect((listener.mock.calls[0][0] as CustomEvent).detail).toEqual({
+      status: 524,
+    });
+  } finally {
+    window.removeEventListener("english-reps:upstream-unavailable", listener);
+  }
+});
+
+it("dispatches upstream-unavailable on GET network TypeError but not on POST network TypeError", async () => {
+  const listener = vi.fn();
+  window.addEventListener("english-reps:upstream-unavailable", listener);
+  try {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValueOnce(json({ csrf_token: "csrf-1" }))
+        .mockRejectedValueOnce(new TypeError("Failed to fetch")),
+    );
+
+    await expect(request("/health/ready")).rejects.toBeInstanceOf(TypeError);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect((listener.mock.calls[0][0] as CustomEvent).detail).toEqual({
+      status: 0,
+    });
+
+    await expect(
+      request("/progress/events", { method: "POST", body: { event_id: "1" } }),
+    ).rejects.toBeInstanceOf(TypeError);
+    expect(listener).toHaveBeenCalledTimes(1);
+  } finally {
+    window.removeEventListener("english-reps:upstream-unavailable", listener);
+  }
+});

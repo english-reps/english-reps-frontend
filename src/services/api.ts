@@ -1,4 +1,8 @@
-import { isGatewayStatus, UPSTREAM_UNAVAILABLE_EVENT } from "./wake";
+import {
+  isAbortError,
+  isGatewayStatus,
+  UPSTREAM_UNAVAILABLE_EVENT,
+} from "./wake";
 
 export class ApiError extends Error {
   constructor(
@@ -40,13 +44,25 @@ export async function request<T>(
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET") headers["X-CSRF-Token"] = await csrfToken();
-  const response = await fetch(`/api/v1${path}`, {
-    method,
-    credentials: "same-origin",
-    headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    signal: options.signal,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, {
+      method,
+      credentials: "same-origin",
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
+    });
+  } catch (error) {
+    if (!options.signal?.aborted && !isAbortError(error) && method === "GET") {
+      window.dispatchEvent(
+        new CustomEvent(UPSTREAM_UNAVAILABLE_EVENT, {
+          detail: { status: 0 },
+        }),
+      );
+    }
+    throw error;
+  }
   if (response.status === 204) return undefined as T;
   let data;
   try {
@@ -68,6 +84,16 @@ export async function request<T>(
     );
   }
   if (!response.ok) {
+    if (
+      response.status === 503 &&
+      data?.error?.code === "database_unavailable"
+    ) {
+      window.dispatchEvent(
+        new CustomEvent(UPSTREAM_UNAVAILABLE_EVENT, {
+          detail: { status: 503 },
+        }),
+      );
+    }
     if (
       response.status === 401 &&
       (!path.startsWith("/auth/") || path === "/auth/logout")
