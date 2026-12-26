@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildListeningGroupSpeechSegments,
   topics,
@@ -70,6 +70,8 @@ function ListeningUnitExercise({
     [answers, setAnswers] = useState<Record<string, string>>({}),
     [submitted, setSubmitted] = useState(false);
 
+  const prevRateRef = useRef(rate);
+
   useEffect(() => {
     function stop() {
       player.stop();
@@ -79,7 +81,10 @@ function ListeningUnitExercise({
     function hidden() {
       if (document.hidden) stop();
     }
-    stop();
+    if (prevRateRef.current !== rate) {
+      prevRateRef.current = rate;
+      stop();
+    }
     document.addEventListener("visibilitychange", hidden);
     window.addEventListener("pagehide", stop);
     return () => {
