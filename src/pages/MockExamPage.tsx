@@ -725,17 +725,33 @@ function MockExamRunner({
     persistProgress,
   ]);
 
+  const activeUnitKey = currentUnit?.key;
+  const prevUnitKeyRef = useRef(activeUnitKey);
+
   useEffect(() => {
-    player.stop();
-    setPlaying(false);
-    setPlayState("");
-    setPlayStep(0);
-    setSpeechError("");
-    setEmergencyText(false);
+    if (prevUnitKeyRef.current !== activeUnitKey) {
+      prevUnitKeyRef.current = activeUnitKey;
+      player.stop();
+      setPlaying(false);
+      setPlayState("");
+      setPlayStep(0);
+      setSpeechError("");
+      setEmergencyText(false);
+    }
     return () => {
       player.stop();
     };
-  }, [currentUnit?.key, player]);
+  }, [activeUnitKey, player]);
+
+  const speechData = useMemo(
+    () =>
+      exam.section === "listening" &&
+      currentUnit &&
+      currentUnit.listeningItems.length > 0
+        ? buildListeningGroupSpeechSegments(currentUnit.listeningItems)
+        : { segments: [], labels: [] },
+    [currentUnit, exam.section],
+  );
 
   if (!currentUnit) return <Loading />;
 
@@ -752,13 +768,6 @@ function MockExamRunner({
   const audioKey = currentUnit.key;
   const audioPlayed = Boolean(audioKey && exam.played_keys.includes(audioKey));
   const currentAccent = accentForMockKey(audioKey);
-  const speechData = useMemo(
-    () =>
-      exam.section === "listening" && currentUnit.listeningItems.length > 0
-        ? buildListeningGroupSpeechSegments(currentUnit.listeningItems)
-        : { segments: [], labels: [] },
-    [currentUnit.listeningItems, exam.section],
-  );
 
   function updateExamState(updater: (prev: MockExam) => MockExam) {
     dirtyRef.current = true;
