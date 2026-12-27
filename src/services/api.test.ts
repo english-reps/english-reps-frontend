@@ -124,3 +124,61 @@ it("dispatches upstream-unavailable on GET network TypeError but not on POST net
     window.removeEventListener("english-reps:upstream-unavailable", listener);
   }
 });
+
+it("dispatches upstream-unavailable on GET JSON 500 internal_error and 503 database_unavailable but not 429 auth_rate_limited", async () => {
+  const listener = vi.fn();
+  window.addEventListener("english-reps:upstream-unavailable", listener);
+  try {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          json(
+            { error: { code: "internal_error", message: "服務暫時無法使用。" } },
+            500,
+          ),
+        )
+        .mockResolvedValueOnce(
+          json(
+            {
+              error: {
+                code: "database_unavailable",
+                message: "資料服務暫時無法使用。",
+              },
+            },
+            503,
+          ),
+        )
+        .mockResolvedValueOnce(
+          json(
+            { error: { code: "auth_rate_limited", message: "嘗試次數過多。" } },
+            429,
+          ),
+        ),
+    );
+
+    await expect(request("/health/ready")).rejects.toMatchObject({
+      status: 500,
+      code: "internal_error",
+    });
+    await expect(request("/auth/me")).rejects.toMatchObject({
+      status: 503,
+      code: "database_unavailable",
+    });
+    await expect(request("/auth/me")).rejects.toMatchObject({
+      status: 429,
+      code: "auth_rate_limited",
+    });
+
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect((listener.mock.calls[0][0] as CustomEvent).detail).toEqual({
+      status: 500,
+    });
+    expect((listener.mock.calls[1][0] as CustomEvent).detail).toEqual({
+      status: 503,
+    });
+  } finally {
+    window.removeEventListener("english-reps:upstream-unavailable", listener);
+  }
+});

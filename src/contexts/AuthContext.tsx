@@ -69,7 +69,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else if (error instanceof ApiError && error.status === 401) {
         setUser(null);
         needsRecovery.current = false;
-      } else if (error instanceof ApiError && isGatewayStatus(error.status)) {
+      } else if (
+        error instanceof ApiError &&
+        isGatewayStatus(error.status) &&
+        error.code !== "auth_rate_limited"
+      ) {
         needsRecovery.current = true;
         setError(
           `帳號服務正在喚醒或暫時無回應（HTTP ${error.status}），正在自動重試，可先訪客練習。`,
@@ -85,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
       } else {
         needsRecovery.current = true;
-        setError("帳號服務暫時無法連線。");
+        setError(`帳號服務暫時無法連線（HTTP ${error.status}）。`);
       }
     } finally {
       timeout.cleanup();
