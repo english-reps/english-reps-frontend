@@ -12,10 +12,13 @@ let wakeStateEpoch = 0;
 
 export function isGatewayStatus(status: number): boolean {
   return (
+    status === 408 ||
+    status === 429 ||
+    status === 500 ||
     status === 502 ||
     status === 503 ||
     status === 504 ||
-    (status >= 520 && status <= 524)
+    (status >= 520 && status <= 530)
   );
 }
 
@@ -34,10 +37,9 @@ export function getWakeErrorStatus(error: unknown): number | null {
     "status" in error &&
     typeof (error as { status: unknown }).status === "number"
   ) {
-    if (
-      "code" in error &&
-      (error as { code?: unknown }).code === "gemini_not_configured"
-    ) {
+    const code =
+      "code" in error ? (error as { code?: unknown }).code : undefined;
+    if (code === "gemini_not_configured" || code === "auth_rate_limited") {
       return null;
     }
     const status = (error as { status: number }).status;

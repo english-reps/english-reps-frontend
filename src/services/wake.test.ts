@@ -122,11 +122,13 @@ it("sends a credential-free no-cors wake request and deduplicates concurrent tri
   await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
 });
 
-it("treats Render and Cloudflare 520-524 responses as gateway statuses", () => {
-  for (const status of [502, 503, 504, 520, 521, 522, 523, 524]) {
+it("treats transient proxy/server 408/429/500/502-504/520-530 responses as gateway statuses", () => {
+  for (const status of [
+    408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 530,
+  ]) {
     expect(isGatewayStatus(status)).toBe(true);
   }
-  for (const status of [200, 401, 404, 500]) {
+  for (const status of [200, 400, 401, 403, 404, 422]) {
     expect(isGatewayStatus(status)).toBe(false);
   }
 });
@@ -137,9 +139,22 @@ it("maps wakeable errors properly in getWakeErrorStatus", () => {
     getWakeErrorStatus(new ApiError(503, "db down", "database_unavailable")),
   ).toBe(503);
   expect(
+    getWakeErrorStatus(new ApiError(500, "internal", "internal_error")),
+  ).toBe(500);
+  expect(
+    getWakeErrorStatus(
+      new ApiError(429, "proxy rate limit", "upstream_unavailable"),
+    ),
+  ).toBe(429);
+  expect(
+    getWakeErrorStatus(
+      new ApiError(429, "too many attempts", "auth_rate_limited"),
+    ),
+  ).toBeNull();
+  expect(
     getWakeErrorStatus(new ApiError(503, "no key", "gemini_not_configured")),
   ).toBeNull();
-  expect(getWakeErrorStatus(new ApiError(500, "boom"))).toBeNull();
+  expect(getWakeErrorStatus(new ApiError(404, "not found"))).toBeNull();
   expect(getWakeErrorStatus(new TypeError("Failed to fetch"))).toBe(0);
   expect(
     getWakeErrorStatus(new DOMException("aborted", "AbortError")),

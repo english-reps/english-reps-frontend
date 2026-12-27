@@ -85,12 +85,15 @@ export async function request<T>(
   }
   if (!response.ok) {
     if (
-      response.status === 503 &&
-      data?.error?.code === "database_unavailable"
+      (response.status === 503 &&
+        data?.error?.code === "database_unavailable") ||
+      (response.status === 500 &&
+        method === "GET" &&
+        data?.error?.code === "internal_error")
     ) {
       window.dispatchEvent(
         new CustomEvent(UPSTREAM_UNAVAILABLE_EVENT, {
-          detail: { status: 503 },
+          detail: { status: response.status },
         }),
       );
     }
